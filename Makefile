@@ -3,6 +3,10 @@
 
 PY := uv run python -m pipeline
 
+ifdef EXPERIMENT
+export EXPERIMENT
+endif
+
 .PHONY: help setup smoke check validate draft radio film status costs calibrate
 
 help:
