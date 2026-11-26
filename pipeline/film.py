@@ -11,6 +11,7 @@ Options (also available through the Makefile as ONLY, SKIP and FORCE):
     --skip shots                   leave a stage out, for example the long GPU stage
     --force keyframes:s04          regenerate one named output even though it is cached
 """
+
 from __future__ import annotations
 
 import time

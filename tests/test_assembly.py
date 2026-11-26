@@ -1,4 +1,5 @@
 """Subtitles, crop geometry, cache keys of the picture stages and the orchestrator's options."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -6,7 +7,6 @@ from datetime import datetime, timezone
 import pytest
 
 from pipeline import assemble, film, keyframes, narration, shots, status, subtitles
-
 
 # --- subtitles ---------------------------------------------------------------
 
@@ -56,8 +56,10 @@ def test_build_skips_silent_shots_and_follows_the_timeline(board):
 
 
 def test_srt_and_ass_formats():
-    cues = [subtitles.Cue(0.4, 4.65, ("My grandmother lit this lamp", "every evening.")),
-            subtitles.Cue(3725.5, 3727.0, ("A {brace} line",))]
+    cues = [
+        subtitles.Cue(0.4, 4.65, ("My grandmother lit this lamp", "every evening.")),
+        subtitles.Cue(3725.5, 3727.0, ("A {brace} line",)),
+    ]
     srt = subtitles.to_srt(cues)
     assert "1\n00:00:00,400 --> 00:00:04,650\nMy grandmother lit this lamp\nevery evening." in srt
     assert "01:02:05,500 --> 01:02:07,000" in srt
@@ -69,6 +71,7 @@ def test_srt_and_ass_formats():
 
 
 # --- crop geometry -----------------------------------------------------------
+
 
 def test_a_centred_crop_of_a_square_for_both_formats():
     assert assemble.crop_box(1024, 1024, 1080, 1920) == (576, 1024, 224, 0)
@@ -97,10 +100,12 @@ def test_zoompan_sets_rate_and_size_explicitly():
 
 # --- cache keys of the picture stages ---------------------------------------
 
+
 @pytest.fixture
 def with_files(tmp_path, monkeypatch, board):
     """Point the picture stages at a temporary outputs folder holding a sheet and a keyframe."""
     from pipeline.common import config
+
     monkeypatch.setattr(config, "OUTPUTS", tmp_path / "outputs")
     (tmp_path / "outputs" / "refs").mkdir(parents=True)
     (tmp_path / "outputs" / "keyframes").mkdir(parents=True)
@@ -147,9 +152,12 @@ def test_a_new_keyframe_makes_its_clip_stale_but_a_narration_edit_does_not(board
 
 # --- orchestrator options ----------------------------------------------------
 
+
 def test_force_must_name_a_stage_and_an_output():
     assert film.parse_force("keyframes:s04, narration:s02,keyframes:s05") == {
-        "keyframes": {"s04", "s05"}, "narration": {"s02"}}
+        "keyframes": {"s04", "s05"},
+        "narration": {"s02"},
+    }
     assert film.parse_force(None) == {}
     for bad in ("shots", "keyframes:", "everything:s01"):
         with pytest.raises(ValueError):
@@ -166,17 +174,33 @@ def test_stage_selection_keeps_pipeline_order():
 
 # --- allowance ledger --------------------------------------------------------
 
+
 def test_usage_counts_only_calls_since_each_reset():
     now = datetime(2026, 11, 26, 9, 0, tzinfo=timezone.utc)  # 12:00 EAT, one hour after Gemini's reset
     records = [
         {"ts": "2026-11-26T07:30:00+00:00", "event": "model_call", "provider": "gemini", "model": "tts"},
         {"ts": "2026-11-26T08:30:00+00:00", "event": "model_call", "provider": "gemini", "model": "tts"},
-        {"ts": "2026-11-25T23:50:00+00:00", "event": "model_call", "provider": "cloudflare", "status": "ok",
-         "cost": {"amount": 104.2}},
-        {"ts": "2026-11-26T05:00:00+00:00", "event": "model_call", "provider": "cloudflare", "status": "ok",
-         "cost": {"amount": 104.2}},
-        {"ts": "2026-11-26T05:01:00+00:00", "event": "model_call", "provider": "cloudflare", "status": "error",
-         "cost": {"amount": 104.2}},
+        {
+            "ts": "2026-11-25T23:50:00+00:00",
+            "event": "model_call",
+            "provider": "cloudflare",
+            "status": "ok",
+            "cost": {"amount": 104.2},
+        },
+        {
+            "ts": "2026-11-26T05:00:00+00:00",
+            "event": "model_call",
+            "provider": "cloudflare",
+            "status": "ok",
+            "cost": {"amount": 104.2},
+        },
+        {
+            "ts": "2026-11-26T05:01:00+00:00",
+            "event": "model_call",
+            "provider": "cloudflare",
+            "status": "error",
+            "cost": {"amount": 104.2},
+        },
         {"ts": "2026-11-26T02:00:00+00:00", "event": "remote_job", "provider": "kaggle", "cost": {"amount": 3600}},
     ]
     used = status.usage(records, now)

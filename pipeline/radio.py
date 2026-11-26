@@ -10,6 +10,7 @@ one side of experiment E1 (a single take against one call per line).
 
 The music is a generated placeholder pad, not the film's score.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -36,12 +37,16 @@ def take_text(board: dict[str, Any]) -> str:
 
 def take_key(board: dict[str, Any], model: str) -> str:
     narration = board["narration"]
-    return cache.make_key(STAGE, VERSION, {
-        "model": model,
-        "voice": narration["voice"],
-        "style_instruction": narration["style_instruction"],
-        "text": take_text(board),
-    })
+    return cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            "model": model,
+            "voice": narration["voice"],
+            "style_instruction": narration["style_instruction"],
+            "text": take_text(board),
+        },
+    )
 
 
 def narration_take(board: dict[str, Any], manifest: cache.Manifest) -> tuple[str, str]:
@@ -61,8 +66,12 @@ def narration_take(board: dict[str, Any], manifest: cache.Manifest) -> tuple[str
         key = take_key(board, model)
         try:
             wav = gemini.synthesize(
-                model, take_text(board), voice=narration["voice"],
-                style_instruction=narration["style_instruction"], stage=STAGE, cache_key=key,
+                model,
+                take_text(board),
+                voice=narration["voice"],
+                style_instruction=narration["style_instruction"],
+                stage=STAGE,
+                cache_key=key,
             )
         except QuotaExhausted as exc:
             last = exc
@@ -88,8 +97,20 @@ def placeholder_pad(seconds: float) -> None:
         "tremolo=f=0.15:d=0.5,lowpass=f=900,aecho=0.8:0.6:700:0.35,"
         f"volume=0.05,afade=t=in:d=2,afade=t=out:st={max(0.0, seconds - 3):.2f}:d=3[pad]"
     )
-    ffmpeg.run([*inputs, "-filter_complex", graph, "-map", "[pad]", "-ar", "48000", "-ac", "2",
-                config.rel(PAD).removeprefix("outputs/")])
+    ffmpeg.run(
+        [
+            *inputs,
+            "-filter_complex",
+            graph,
+            "-map",
+            "[pad]",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            config.rel(PAD).removeprefix("outputs/"),
+        ]
+    )
 
 
 def assemble(seconds: float) -> None:
@@ -99,14 +120,43 @@ def assemble(seconds: float) -> None:
         "[0:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=11,aformat=channel_layouts=stereo,adelay=700|700[voice];"
         "[voice][1:a]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89[mix]"
     )
-    ffmpeg.run([
-        "-i", take, "-i", pad,
-        "-f", "lavfi", "-i", f"color=c=black:s=720x1280:r={config.FPS}:d={seconds:.2f}",
-        "-filter_complex", graph, "-map", "2:v", "-map", "[mix]",
-        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-t", f"{seconds:.2f}",
-        "-movflags", "+faststart", "radio/radio_cut.mp4",
-    ])
+    ffmpeg.run(
+        [
+            "-i",
+            take,
+            "-i",
+            pad,
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c=black:s=720x1280:r={config.FPS}:d={seconds:.2f}",
+            "-filter_complex",
+            graph,
+            "-map",
+            "2:v",
+            "-map",
+            "[mix]",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-tune",
+            "stillimage",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            "-ar",
+            "48000",
+            "-t",
+            f"{seconds:.2f}",
+            "-movflags",
+            "+faststart",
+            "radio/radio_cut.mp4",
+        ]
+    )
     ffmpeg.run(["-i", "radio/radio_cut.mp4", "-vn", "-c:a", "libmp3lame", "-b:a", "128k", "radio/radio_cut.mp3"])
 
 

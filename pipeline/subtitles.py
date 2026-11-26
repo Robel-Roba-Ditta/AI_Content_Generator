@@ -10,12 +10,13 @@ or off) and one ASS file per aspect ratio, which FFmpeg burns into the
 picture. Line breaks are decided here, never by the renderer, so a cue is
 guaranteed to be at most two lines.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-LINGER_S = 0.25      # a cue stays briefly after the voice stops
+LINGER_S = 0.25  # a cue stays briefly after the voice stops
 MIN_CUE_S = 0.9
 
 # Vertical video is narrow, so its lines are shorter and its text sits higher,
@@ -66,7 +67,7 @@ def balance(first: str, second: str, max_chars: int) -> tuple[str, str]:
 def split_text(text: str, max_chars: int, max_lines: int = 2) -> list[tuple[str, ...]]:
     """Split one subtitle into cues of at most `max_lines` lines."""
     lines = wrap(text, max_chars)
-    groups = [lines[i:i + max_lines] for i in range(0, len(lines), max_lines)]
+    groups = [lines[i : i + max_lines] for i in range(0, len(lines), max_lines)]
     cues = []
     for group in groups:
         if len(group) == 2:
@@ -143,7 +144,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{FONT_NAME},{layout['font_size']},&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,{layout['margin_h']},{layout['margin_h']},{layout['margin_v']},1
+Style: Default,{FONT_NAME},{layout["font_size"]},&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,{layout["margin_h"]},{layout["margin_h"]},{layout["margin_v"]},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

@@ -1,27 +1,22 @@
-"""Assembly stage: the edit, in code, from the storyboard.
+"""Assembly stage: deterministic audio/video edit in FFmpeg from the storyboard.
 
-Nothing here calls a model. FFmpeg is deterministic, so the same inputs give
-the same film.
+Inputs: storyboard.json (`shots`, `music`, `mix`, `end_card`, `film.title`), outputs/timeline.json,
+    and available files in outputs/shots/, outputs/keyframes/, outputs/narration/, outputs/music/.
+Outputs: outputs/final/heritage_9x16.mp4, heritage_16x9.mp4, heritage.srt, subtitles_*.ass,
+    end_card_*.png, and assembly.json.
+Cache key: content-addressed segments in .cache/segments/, soundtrack in .cache/audio/,
+    and export key markers so unchanged shots skip re-rendering.
+Failure behaviour: deterministic local step; fails loudly on FFmpeg errors, and renders missing
+    clips via Ken Burns or missing keyframes via labelled placeholder cards.
 
-The film is always renderable:
-- a shot with a clip plays the clip, then holds on its last frame with a slow push
-- a shot without a clip gets a slow pan and zoom over its keyframe
-- a shot without even a keyframe gets a plain placeholder card (and QC fails)
-
-Steps:
-1. One video-only segment per shot and per aspect ratio, an exact number of frames.
-   Segments are stored by a hash of their inputs, so only changed shots re-render.
-2. One soundtrack: narration placed on the timeline, the score ducked under it,
-   then loudness set in two passes.
-3. Subtitles and fades burned in on the final pass, once per aspect ratio.
-
-FFmpeg 4.4 traps this code avoids (each was reproduced on the build machine):
+FFmpeg 4.4+ traps this code avoids:
 - sidechaincompress stops when the sidechain ends   -> the voice is padded to full length
 - amix divides every input by the input count       -> normalize=0
 - loudnorm outputs 192 kHz and returns "-inf"        -> -ar 48000, and "-inf" is parsed
 - zoompan wobbles and defaults to 25 fps, 1280x720  -> the still is enlarged first; fps and size are set
 - filters split file paths on ':'                    -> FFmpeg runs inside outputs/ with relative names
 """
+
 from __future__ import annotations
 
 import json
@@ -42,8 +37,8 @@ AAC_HEADROOM_DB = 1.0
 SEGMENTS = config.ROOT / ".cache" / "segments"
 AUDIO = config.ROOT / ".cache" / "audio"
 FINAL = config.OUTPUTS / "final"
-PRESCALE = 3          # stills are enlarged this much before zoompan, which removes its wobble
-CLIP_TAIL_TRIM = 4    # frames dropped from the end of a generated clip (often its weakest)
+PRESCALE = 3  # stills are enlarged this much before zoompan, which removes its wobble
+CLIP_TAIL_TRIM = 4  # frames dropped from the end of a generated clip (often its weakest)
 HOLD_ZOOM_PER_FRAME = 0.0006
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-r", str(config.FPS), "-an"]
 CARD_BACKGROUND = (16, 14, 12)
@@ -51,6 +46,7 @@ CARD_TEXT = (240, 232, 220)
 
 
 # --- paths -------------------------------------------------------------------
+
 
 def out_rel(path: Path) -> str:
     """A path as FFmpeg sees it from inside outputs/. Never contains a colon."""
@@ -90,7 +86,10 @@ def music_path(board: dict[str, Any]) -> tuple[Path | None, str]:
 
 # --- geometry ----------------------------------------------------------------
 
-def crop_box(src_w: int, src_h: int, out_w: int, out_h: int, focus_x: float = 0.5, focus_y: float = 0.5) -> tuple[int, int, int, int]:
+
+def crop_box(
+    src_w: int, src_h: int, out_w: int, out_h: int, focus_x: float = 0.5, focus_y: float = 0.5
+) -> tuple[int, int, int, int]:
     """The largest box with the output's shape that fits the source, centred on the focus point."""
     target = out_w / out_h
     if src_w / src_h > target:
@@ -117,12 +116,12 @@ def zoompan(frames: int, out_w: int, out_h: int, zoom_from: float, zoom_to: floa
     fx = {"right": f"({low}+({high}-{low})*{progress})", "left": f"({high}-({high}-{low})*{progress})"}.get(pan, "0.5")
     fy = {"down": f"({low}+({high}-{low})*{progress})", "up": f"({high}-({high}-{low})*{progress})"}.get(pan, "0.5")
     return (
-        f"zoompan=z='{zoom}':x='(iw-iw/zoom)*{fx}':y='(ih-ih/zoom)*{fy}'"
-        f":d={frames}:s={out_w}x{out_h}:fps={config.FPS}"
+        f"zoompan=z='{zoom}':x='(iw-iw/zoom)*{fx}':y='(ih-ih/zoom)*{fy}':d={frames}:s={out_w}x{out_h}:fps={config.FPS}"
     )
 
 
 # --- segments ----------------------------------------------------------------
+
 
 def segment_key(kind: str, fmt: str, frames: int, source: Path | None, spec: dict[str, Any]) -> str:
     inputs = {"source": source} if source else None
@@ -137,7 +136,9 @@ def render_kenburns(still: Path, target: Path, fmt: str, frames: int, shot: dict
     w, h, x, y = crop_box(src_w, src_h, out_w, out_h, framing.get("focus_x", 0.5), framing.get("focus_y", 0.5))
     chain = (
         f"crop={w}:{h}:{x}:{y},scale={out_w * PRESCALE}:{out_h * PRESCALE}:flags=lanczos,"
-        + zoompan(frames, out_w, out_h, motion.get("zoom_from", 1.0), motion.get("zoom_to", 1.1), motion.get("pan", "none"))
+        + zoompan(
+            frames, out_w, out_h, motion.get("zoom_from", 1.0), motion.get("zoom_to", 1.1), motion.get("pan", "none")
+        )
         + ",format=yuv420p"
     )
     ffmpeg.run(["-i", out_rel(still), "-vf", chain, "-frames:v", str(frames), *X264, out_rel(target)])
@@ -163,21 +164,55 @@ def render_clip(clip: Path, target: Path, fmt: str, frames: int, shot: dict[str,
     hold = frames - play
 
     if hold <= 0:
-        ffmpeg.run(["-i", out_rel(clip), "-filter_complex", moving, "-map", "[a]",
-                    "-frames:v", str(frames), *X264, out_rel(target)])
+        ffmpeg.run(
+            [
+                "-i",
+                out_rel(clip),
+                "-filter_complex",
+                moving,
+                "-map",
+                "[a]",
+                "-frames:v",
+                str(frames),
+                *X264,
+                out_rel(target),
+            ]
+        )
         return
 
     last = target.with_suffix(".last.png")
-    ffmpeg.run(["-i", out_rel(clip), "-vf", f"fps={config.FPS},select='eq(n\\,{play - 1})',{shape}",
-                "-frames:v", "1", out_rel(last)])
+    ffmpeg.run(
+        [
+            "-i",
+            out_rel(clip),
+            "-vf",
+            f"fps={config.FPS},select='eq(n\\,{play - 1})',{shape}",
+            "-frames:v",
+            "1",
+            out_rel(last),
+        ]
+    )
     still = (
         f"[1:v]scale={out_w * PRESCALE}:{out_h * PRESCALE}:flags=lanczos,"
         + zoompan(hold, out_w, out_h, 1.0, 1.0 + HOLD_ZOOM_PER_FRAME * hold)
         + ",format=yuv420p[b]"
     )
-    ffmpeg.run(["-i", out_rel(clip), "-i", out_rel(last),
-                "-filter_complex", f"{moving};{still};[a][b]concat=n=2:v=1:a=0[v]", "-map", "[v]",
-                "-frames:v", str(frames), *X264, out_rel(target)])
+    ffmpeg.run(
+        [
+            "-i",
+            out_rel(clip),
+            "-i",
+            out_rel(last),
+            "-filter_complex",
+            f"{moving};{still};[a][b]concat=n=2:v=1:a=0[v]",
+            "-map",
+            "[v]",
+            "-frames:v",
+            str(frames),
+            *X264,
+            out_rel(target),
+        ]
+    )
     last.unlink(missing_ok=True)
 
 
@@ -218,7 +253,9 @@ def draw_card(lines: list[str], fmt: str, target: Path, background=CARD_BACKGROU
         laid_out.append((pieces, width, size))
 
     gap = int(base * 0.55)
-    total = sum(size for _, _, size in laid_out) + gap * (len(laid_out) - 1) + (int(base * 0.5) if len(laid_out) > 1 else 0)
+    total = (
+        sum(size for _, _, size in laid_out) + gap * (len(laid_out) - 1) + (int(base * 0.5) if len(laid_out) > 1 else 0)
+    )
     y = (out_h - total) // 2
     for index, (pieces, width, size) in enumerate(laid_out):
         x = (out_w - width) / 2
@@ -232,11 +269,27 @@ def draw_card(lines: list[str], fmt: str, target: Path, background=CARD_BACKGROU
 
 def render_card(card: Path, target: Path, frames: int, fade_in: bool = True) -> None:
     chain = "format=yuv420p" + (",fade=t=in:st=0:d=0.4" if fade_in else "")
-    ffmpeg.run(["-loop", "1", "-framerate", str(config.FPS), "-i", out_rel(card), "-vf", chain,
-                "-frames:v", str(frames), *X264, out_rel(target)])
+    ffmpeg.run(
+        [
+            "-loop",
+            "1",
+            "-framerate",
+            str(config.FPS),
+            "-i",
+            out_rel(card),
+            "-vf",
+            chain,
+            "-frames:v",
+            str(frames),
+            *X264,
+            out_rel(target),
+        ]
+    )
 
 
-def build_segments(board: dict[str, Any], timeline: dict[str, Any], fmt: str) -> tuple[list[Path], list[str], list[str], dict[str, str]]:
+def build_segments(
+    board: dict[str, Any], timeline: dict[str, Any], fmt: str
+) -> tuple[list[Path], list[str], list[str], dict[str, str]]:
     """Render what changed. Returns (segment files in order, reused, rendered, source per shot)."""
     SEGMENTS.mkdir(parents=True, exist_ok=True)
     times = {shot["id"]: shot for shot in timeline["shots"]}
@@ -250,8 +303,11 @@ def build_segments(board: dict[str, Any], timeline: dict[str, Any], fmt: str) ->
             kind, source, spec = "clip", clip, {"framing": framing, "tail_trim": CLIP_TAIL_TRIM}
         elif still.exists():
             kind, source = "kenburns", still
-            spec = {"framing": framing, "prescale": PRESCALE,
-                    "motion": {k: shot["motion"].get(k) for k in ("zoom_from", "zoom_to", "pan")}}
+            spec = {
+                "framing": framing,
+                "prescale": PRESCALE,
+                "motion": {k: shot["motion"].get(k) for k in ("zoom_from", "zoom_to", "pan")},
+            }
         else:
             kind, source, spec = "missing", None, {"label": sid}
         sources[sid] = kind
@@ -295,10 +351,12 @@ def concat(files: list[Path], fmt: str) -> Path:
 
 # --- sound -------------------------------------------------------------------
 
+
 def measure_loudness(path: Path) -> dict[str, float]:
     """Integrated loudness and true peak of a file, as loudnorm's first pass reports them."""
-    stderr = ffmpeg.run(["-i", out_rel(path), "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json",
-                         "-f", "null", "-"])
+    stderr = ffmpeg.run(
+        ["-i", out_rel(path), "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"]
+    )
     block = json.loads(re.findall(r"\{[^{}]*\}", stderr, flags=re.S)[-1])
 
     def number(name: str) -> float:
@@ -329,18 +387,29 @@ def build_audio(board: dict[str, Any], timeline: dict[str, Any]) -> tuple[Path, 
     """The finished soundtrack as a WAV, plus the numbers that describe it."""
     AUDIO.mkdir(parents=True, exist_ok=True)
     mix_spec, total = board["mix"], timeline["total_s"]
-    lines = [(shot["id"], narration_path(shot["id"]), shot["narration_start_s"])
-             for shot in timeline["shots"]
-             if shot["narration_start_s"] is not None and narration_path(shot["id"]).exists()]
+    lines = [
+        (shot["id"], narration_path(shot["id"]), shot["narration_start_s"])
+        for shot in timeline["shots"]
+        if shot["narration_start_s"] is not None and narration_path(shot["id"]).exists()
+    ]
     music, music_source = music_path(board)
 
     key_inputs: dict[str, Path] = {f"voice_{sid}": path for sid, path, _ in lines}
     if music:
         key_inputs["music"] = music
-    key = cache.make_key(STAGE, VERSION, {
-        "kind": "audio", "mix": mix_spec, "total": total, "aac_headroom_db": AAC_HEADROOM_DB,
-        "starts": {sid: start for sid, _, start in lines}, "music_source": music_source,
-    }, key_inputs)
+    key = cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            "kind": "audio",
+            "mix": mix_spec,
+            "total": total,
+            "aac_headroom_db": AAC_HEADROOM_DB,
+            "starts": {sid: start for sid, _, start in lines},
+            "music_source": music_source,
+        },
+        key_inputs,
+    )
     target, facts_path = AUDIO / f"{key}.wav", AUDIO / f"{key}.json"
     if target.exists() and facts_path.exists():
         return target, {**json.loads(facts_path.read_text()), "reused": True}
@@ -349,8 +418,9 @@ def build_audio(board: dict[str, Any], timeline: dict[str, Any]) -> tuple[Path, 
         music = AUDIO / "placeholder_music.wav"
         placeholder_music(total + 2, music)
 
-    voice_gains = {sid: _gain(mix_spec.get("voice_lufs", -16), measure_loudness(path)["input_i"])
-                   for sid, path, _ in lines}
+    voice_gains = {
+        sid: _gain(mix_spec.get("voice_lufs", -16), measure_loudness(path)["input_i"]) for sid, path, _ in lines
+    }
     music_gain = _gain(mix_spec.get("music_lufs", -20), measure_loudness(music)["input_i"], limit=30.0)
 
     inputs: list[str] = []
@@ -358,8 +428,10 @@ def build_audio(board: dict[str, Any], timeline: dict[str, Any]) -> tuple[Path, 
     for index, (sid, path, start) in enumerate(lines):
         inputs += ["-i", out_rel(path)]
         delay = int(round(start * 1000))
-        graph.append(f"[{index}:a]aresample=48000,volume={voice_gains[sid]:.2f}dB,"
-                     f"aformat=channel_layouts=stereo,adelay={delay}|{delay}[v{index}]")
+        graph.append(
+            f"[{index}:a]aresample=48000,volume={voice_gains[sid]:.2f}dB,"
+            f"aformat=channel_layouts=stereo,adelay={delay}|{delay}[v{index}]"
+        )
     if lines:
         joined = "".join(f"[v{i}]" for i in range(len(lines)))
         graph.append(f"{joined}amix=inputs={len(lines)}:normalize=0:duration=longest,apad=whole_dur={total:.3f}[voice]")
@@ -382,8 +454,24 @@ def build_audio(board: dict[str, Any], timeline: dict[str, Any]) -> tuple[Path, 
     graph.append("[ducked][voice_mix]amix=inputs=2:normalize=0:duration=first[mix]")
 
     premix = AUDIO / f"{key}.premix.wav"
-    ffmpeg.run([*inputs, "-filter_complex", ";".join(graph), "-map", "[mix]", "-t", f"{total:.3f}",
-                "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", out_rel(premix)])
+    ffmpeg.run(
+        [
+            *inputs,
+            "-filter_complex",
+            ";".join(graph),
+            "-map",
+            "[mix]",
+            "-t",
+            f"{total:.3f}",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            "-c:a",
+            "pcm_s24le",
+            out_rel(premix),
+        ]
+    )
 
     # Two-pass loudness: measure the mix, then apply one fixed correction.
     first = measure_loudness(premix)
@@ -393,8 +481,9 @@ def build_audio(board: dict[str, Any], timeline: dict[str, Any]) -> tuple[Path, 
         f":measured_LRA={first['input_lra']}:measured_thresh={first['input_thresh']}:offset={first['target_offset']}"
         ":linear=true:print_format=json"
     )
-    stderr = ffmpeg.run(["-i", out_rel(premix), "-af", correction, "-ar", "48000", "-ac", "2",
-                         "-c:a", "pcm_s24le", out_rel(target)])
+    stderr = ffmpeg.run(
+        ["-i", out_rel(premix), "-af", correction, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", out_rel(target)]
+    )
     second = json.loads(re.findall(r"\{[^{}]*\}", stderr, flags=re.S)[-1])
     premix.unlink(missing_ok=True)
 
@@ -416,6 +505,7 @@ def build_audio(board: dict[str, Any], timeline: dict[str, Any]) -> tuple[Path, 
 
 # --- the final pass ----------------------------------------------------------
 
+
 def write_subtitles(board: dict[str, Any], timeline: dict[str, Any]) -> int:
     FINAL.mkdir(parents=True, exist_ok=True)
     srt = subtitles.build(board, timeline, subtitles.SRT_MAX_CHARS)
@@ -433,11 +523,20 @@ def export(segments: list[Path], audio: Path, fmt: str, board: dict[str, Any], t
     """
     target = FINAL / f"heritage_{fmt}.mp4"
     ass = (FINAL / f"subtitles_{fmt}.ass").read_text(encoding="utf-8")
-    key = cache.make_key(STAGE, VERSION, {
-        "kind": "export", "format": fmt, "segments": [file.name for file in segments],
-        "audio": audio.name, "subtitles": ass, "total": total,
-        "title": board["film"]["title"], "end_card": board["end_card"]["lines"],
-    })
+    key = cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            "kind": "export",
+            "format": fmt,
+            "segments": [file.name for file in segments],
+            "audio": audio.name,
+            "subtitles": ass,
+            "total": total,
+            "title": board["film"]["title"],
+            "end_card": board["end_card"]["lines"],
+        },
+    )
     marker = SEGMENTS / f"export_{fmt}.key"
     if target.exists() and marker.exists() and marker.read_text() == key:
         return target, False
@@ -448,15 +547,45 @@ def export(segments: list[Path], audio: Path, fmt: str, board: dict[str, Any], t
         f"fade=t=in:st=0:d=0.5,fade=t=out:st={fade_out:.3f}:d=0.6,"
         f"ass=final/subtitles_{fmt}.ass:fontsdir=../assets/fonts"
     )
-    ffmpeg.run([
-        "-i", out_rel(video), "-i", out_rel(audio), "-vf", chain,
-        "-map", "0:v", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(config.FPS),
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-        "-metadata", f"title={board['film']['title']}",
-        "-metadata", "comment=Made with AI. " + " | ".join(board["end_card"]["lines"]),
-        "-movflags", "+faststart", "-t", f"{total:.3f}", out_rel(target),
-    ])
+    ffmpeg.run(
+        [
+            "-i",
+            out_rel(video),
+            "-i",
+            out_rel(audio),
+            "-vf",
+            chain,
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            str(config.FPS),
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "48000",
+            "-metadata",
+            f"title={board['film']['title']}",
+            "-metadata",
+            "comment=Made with AI. " + " | ".join(board["end_card"]["lines"]),
+            "-movflags",
+            "+faststart",
+            "-t",
+            f"{total:.3f}",
+            out_rel(target),
+        ]
+    )
     marker.write_text(key)
     return target, True
 
@@ -483,7 +612,9 @@ def run(board: dict[str, Any], timeline: dict[str, Any]) -> dict[str, Any]:
         if was_encoded:
             encoded.append(fmt)
 
-    note = "FFmpeg only; no model was called. Final encode: " + (", ".join(encoded) if encoded else "unchanged, skipped")
+    note = "FFmpeg only; no model was called. Final encode: " + (
+        ", ".join(encoded) if encoded else "unchanged, skipped"
+    )
     runlog.stage_summary(STAGE, reused=reused_all, generated=rendered_all, note=note)
     facts = {
         "outputs": outputs,

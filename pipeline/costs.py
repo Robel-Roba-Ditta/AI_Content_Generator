@@ -5,6 +5,7 @@ provider's own unit (tokens, neurons, GPU seconds); this script applies the
 list prices in pipeline/pricing.json to say what the free usage would have
 cost, and writes the result between two markers in COSTS.md.
 """
+
 from __future__ import annotations
 
 import json
@@ -30,8 +31,10 @@ def call_price(record: dict[str, Any], pricing: dict[str, Any]) -> float:
         price = pricing["gemini"]["models"].get(record.get("model"))
         if not price:
             return 0.0
-        return ((cost.get("input") or 0) * price["input_per_million"]
-                + (cost.get("output") or 0) * price["output_per_million"]) / 1_000_000
+        return (
+            (cost.get("input") or 0) * price["input_per_million"]
+            + (cost.get("output") or 0) * price["output_per_million"]
+        ) / 1_000_000
     if unit == "neurons":
         return (cost.get("amount") or 0) * pricing["cloudflare"]["per_thousand_neurons"] / 1000
     if unit == "gpu_seconds":
@@ -40,10 +43,20 @@ def call_price(record: dict[str, Any], pricing: dict[str, Any]) -> float:
 
 
 def summarise(records: list[dict[str, Any]], pricing: dict[str, Any]) -> dict[str, Any]:
-    stages: dict[str, dict[str, Any]] = defaultdict(lambda: {
-        "calls": 0, "ok": 0, "failed": 0, "latencies": [], "tokens_in": 0, "tokens_out": 0,
-        "neurons": 0.0, "gpu_seconds": 0.0, "usd": 0.0, "models": set(),
-    })
+    stages: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {
+            "calls": 0,
+            "ok": 0,
+            "failed": 0,
+            "latencies": [],
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "neurons": 0.0,
+            "gpu_seconds": 0.0,
+            "usd": 0.0,
+            "models": set(),
+        }
+    )
     jobs = {"count": 0, "session_seconds": 0.0, "wall_seconds": 0.0, "failed": 0}
     experiments: dict[str, int] = defaultdict(int)
 
@@ -83,23 +96,38 @@ def summarise(records: list[dict[str, Any]], pricing: dict[str, Any]) -> dict[st
     return {"stages": stages, "jobs": jobs, "experiments": dict(experiments), "session_usd": session_usd}
 
 
-def frontier(summary: dict[str, Any], records: list[dict[str, Any]], pricing: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+def frontier(
+    summary: dict[str, Any], records: list[dict[str, Any]], pricing: dict[str, Any]
+) -> list[tuple[str, str, str, str]]:
     """What the same outputs would cost on the paid frontier models. A paper comparison."""
     front = pricing["frontier"]
     ok = [r for r in records if r.get("event") == "model_call" and r.get("status") == "ok"]
     images = sum(1 for r in ok if r.get("provider") == "cloudflare")
-    clip_seconds = sum((r.get("params") or {}).get("num_frames", 0) / config.FPS
-                       for r in ok if r.get("stage") == "shots")
+    clip_seconds = sum(
+        (r.get("params") or {}).get("num_frames", 0) / config.FPS for r in ok if r.get("stage") == "shots"
+    )
     songs = sum(1 for r in ok if r.get("stage") == "music")
     stages = summary["stages"]
     ours_images = sum(stages[s]["usd"] for s in ("refs", "keyframes", "smoke") if s in stages and stages[s]["neurons"])
     return [
-        ("Images", f"{images}", f"${ours_images:.4f} (FLUX.2 klein 4B)",
-         f"${images * front['image']['price']:.2f} ({front['image']['model']}, {front['image']['unit']})"),
-        ("Video", f"{clip_seconds:.0f} s", f"${stages['shots']['usd'] if 'shots' in stages else 0:.4f} (Wan 2.2 on a T4)",
-         f"${clip_seconds * front['video']['price']:.2f} ({front['video']['model']}, per {front['video']['unit']})"),
-        ("Music", f"{songs} track{'' if songs == 1 else 's'}", f"${stages['music']['usd'] if 'music' in stages else 0:.4f} (ACE-Step 1.5 on a T4)",
-         f"${songs * front['music']['price']:.2f} ({front['music']['model']}, per {front['music']['unit']})"),
+        (
+            "Images",
+            f"{images}",
+            f"${ours_images:.4f} (FLUX.2 klein 4B)",
+            f"${images * front['image']['price']:.2f} ({front['image']['model']}, {front['image']['unit']})",
+        ),
+        (
+            "Video",
+            f"{clip_seconds:.0f} s",
+            f"${stages['shots']['usd'] if 'shots' in stages else 0:.4f} (Wan 2.2 on a T4)",
+            f"${clip_seconds * front['video']['price']:.2f} ({front['video']['model']}, per {front['video']['unit']})",
+        ),
+        (
+            "Music",
+            f"{songs} track{'' if songs == 1 else 's'}",
+            f"${stages['music']['usd'] if 'music' in stages else 0:.4f} (ACE-Step 1.5 on a T4)",
+            f"${songs * front['music']['price']:.2f} ({front['music']['model']}, per {front['music']['unit']})",
+        ),
     ]
 
 
@@ -138,7 +166,11 @@ def render(records: list[dict[str, Any]], pricing: dict[str, Any]) -> str:
             f"| {name} | {', '.join(sorted(stage['models']))} | {stage['calls']} | {stage['failed']} | {median} "
             f"| {sum(latencies):.0f} s | {'; '.join(units) or 'n/a'} | ${stage['usd']:.4f} |"
         )
-    lines += ["", f"List-price equivalent of every successful call: **${total_usd:.2f}**. Amount actually paid: **$0**.", ""]
+    lines += [
+        "",
+        f"List-price equivalent of every successful call: **${total_usd:.2f}**. Amount actually paid: **$0**.",
+        "",
+    ]
 
     lines += [
         "### GPU time on Kaggle",
@@ -179,7 +211,7 @@ def main() -> int:
     block = render(runlog.read(), pricing)
     text = COSTS.read_text(encoding="utf-8") if COSTS.exists() else f"# Costs\n\n{BEGIN}\n{END}\n"
     if BEGIN in text and END in text:
-        text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END):]
+        text = text[: text.index(BEGIN)] + block + text[text.index(END) + len(END) :]
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
     COSTS.write_text(text, encoding="utf-8")

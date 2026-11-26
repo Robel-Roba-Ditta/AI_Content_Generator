@@ -4,6 +4,7 @@ klein takes multipart form data and up to four reference images, each of
 which must be smaller than 512 by 512 pixels. Every call is logged to
 runs.jsonl, one line per attempt.
 """
+
 from __future__ import annotations
 
 import base64
@@ -32,6 +33,7 @@ def has_key() -> bool:
 
 def estimate_neurons(width: int, height: int, reference_sizes: list[tuple[int, int]]) -> float:
     """Estimated cost of one klein-4b image from Cloudflare's published per-tile price."""
+
     def tiles(w: int, h: int) -> int:
         return math.ceil(w / 512) * math.ceil(h / 512)
 
@@ -115,9 +117,15 @@ def generate_image(
             fields[f"input_image_{index}"] = (f"ref{index}.png", png, "image/png")
 
         with runlog.model_call(
-            stage=stage, provider="cloudflare", model=model, shot=shot,
+            stage=stage,
+            provider="cloudflare",
+            model=model,
+            shot=shot,
             params={"width": size, "height": size, "references": len(prepared)},
-            seed=seed, prompt=prompt, cache_key=cache_key, attempt=attempt,
+            seed=seed,
+            prompt=prompt,
+            cache_key=cache_key,
+            attempt=attempt,
             inputs={f"reference_{i}": config.rel(p) for i, p in enumerate(references)},
         ) as rec:
             rec["cost"] = {"unit": "neurons", "amount": neurons, "estimated": True}
@@ -125,7 +133,8 @@ def generate_image(
                 response = requests.post(
                     API.format(account=account, model=model),
                     headers={"Authorization": f"Bearer {token}"},
-                    files=fields, timeout=180,
+                    files=fields,
+                    timeout=180,
                 )
             except (requests.Timeout, requests.ConnectionError) as exc:
                 raise Retryable(f"Cloudflare network error: {exc}") from exc

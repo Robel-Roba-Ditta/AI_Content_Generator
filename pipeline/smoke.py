@@ -4,6 +4,7 @@ Run this first. It tells you in a minute which accounts and keys work, before
 any real generation is attempted. The image it makes is reused as the input
 for the video calibration job.
 """
+
 from __future__ import annotations
 
 import time
@@ -32,8 +33,9 @@ def _text() -> str:
 
 
 def _speech() -> str:
-    wav = gemini.synthesize(SPEECH_MODEL, SPEECH_TEXT, voice="Kore",
-                            style_instruction="calm, warm", stage="smoke", attempts=2)
+    wav = gemini.synthesize(
+        SPEECH_MODEL, SPEECH_TEXT, voice="Kore", style_instruction="calm, warm", stage="smoke", attempts=2
+    )
     SMOKE_DIR.mkdir(parents=True, exist_ok=True)
     (SMOKE_DIR / "speech.wav").write_bytes(wav)
     return f"{gemini.wav_seconds(wav):.1f}s of audio -> outputs/smoke/speech.wav"
@@ -55,11 +57,17 @@ def _kaggle() -> str:
         status, error = "error", f"{type(exc).__name__}: {exc}"[:300]
         raise
     finally:
-        runlog.write({
-            "event": "provider_check", "stage": "smoke", "provider": "kaggle",
-            "model": None, "status": status, "error": error,
-            "latency_s": round(time.perf_counter() - started, 3),
-        })
+        runlog.write(
+            {
+                "event": "provider_check",
+                "stage": "smoke",
+                "provider": "kaggle",
+                "model": None,
+                "status": status,
+                "error": error,
+                "latency_s": round(time.perf_counter() - started, 3),
+            }
+        )
 
 
 CHECKS: list[tuple[str, Callable[[], str]]] = [

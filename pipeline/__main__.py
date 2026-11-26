@@ -3,6 +3,7 @@
 The Makefile calls these. Stages are imported only when needed, so a command
 such as `validate` works even when a provider library is missing.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,30 +36,39 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "validate":
         from . import validate
+
         return validate.main([args.path] if args.path else [])
     if args.command == "secrets":
         from . import secrets_scan
+
         return secrets_scan.main()
     if args.command == "smoke":
         from . import smoke
+
         return smoke.main()
     if args.command == "draft":
         from . import script
+
         return script.main()
     if args.command == "radio":
         from . import radio
+
         return radio.main()
     if args.command == "status":
         from . import status
+
         return status.main()
     if args.command == "costs":
         from . import costs
+
         return costs.main()
     if args.command == "film":
         from . import film
+
         return film.main(only=args.only, force=args.force, skip=args.skip)
     if args.command == "calibrate":
         from . import calibrate
+
         return calibrate.main([args.image] if args.image else [])
     return 2
 

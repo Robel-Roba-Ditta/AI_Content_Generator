@@ -2,6 +2,7 @@
 
 Every call is logged to runs.jsonl, one line per attempt.
 """
+
 from __future__ import annotations
 
 import base64
@@ -109,13 +110,18 @@ def generate_text(
     def call(attempt: int) -> str:
         _pace(model)
         with runlog.model_call(
-            stage=stage, provider="gemini", model=model, shot=shot,
+            stage=stage,
+            provider="gemini",
+            model=model,
+            shot=shot,
             params={"json_mode": json_mode, "temperature": temperature},
-            prompt=prompt, attempt=attempt,
+            prompt=prompt,
+            attempt=attempt,
         ) as rec:
             try:
                 response = client.models.generate_content(
-                    model=model, contents=prompt,
+                    model=model,
+                    contents=prompt,
                     config=types.GenerateContentConfig(**cfg) if cfg else None,
                 )
             except errors.APIError as exc:
@@ -215,9 +221,14 @@ def synthesize(
     def call(attempt: int) -> bytes:
         _pace(model)
         with runlog.model_call(
-            stage=stage, provider="gemini", model=model, shot=shot,
+            stage=stage,
+            provider="gemini",
+            model=model,
+            shot=shot,
             params={"voice": voice, "style_instruction": style_instruction},
-            prompt=prompt, cache_key=cache_key, attempt=attempt,
+            prompt=prompt,
+            cache_key=cache_key,
+            attempt=attempt,
         ) as rec:
             try:
                 interaction = client.interactions.create(**body)
@@ -240,11 +251,13 @@ def _interaction_tokens(usage: Any) -> dict[str, Any]:
     """Pick input and output token counts out of the usage record, whatever it calls them."""
     if not isinstance(usage, dict):
         return {"input": None, "output": None}
+
     def find(*names: str) -> Any:
         for name in names:
             if usage.get(name) is not None:
                 return usage[name]
         return None
+
     return {
         "input": find("total_input_tokens", "input_tokens", "prompt_token_count"),
         "output": find("total_output_tokens", "output_tokens", "candidates_token_count"),

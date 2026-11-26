@@ -3,6 +3,7 @@
 FFmpeg is always run from inside outputs/ with relative file names. Its
 filter syntax treats ':' as a separator, so absolute paths are a trap.
 """
+
 from __future__ import annotations
 
 import json
@@ -47,7 +48,9 @@ def probe(path: Path | str, *, cwd: Path | None = None) -> dict:
     """Stream and container facts for a media file, as ffprobe reports them."""
     result = subprocess.run(
         [_exe("ffprobe"), "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)],
-        cwd=cwd or config.OUTPUTS, capture_output=True, text=True,
+        cwd=cwd or config.OUTPUTS,
+        capture_output=True,
+        text=True,
     )
     if result.returncode != 0:
         raise FFmpegError(f"ffprobe failed for {path}: {result.stderr.strip()[-300:]}")

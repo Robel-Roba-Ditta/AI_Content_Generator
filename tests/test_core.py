@@ -1,4 +1,5 @@
 """Cache keys, the manifest, retries and the run log."""
+
 from __future__ import annotations
 
 import json
@@ -8,8 +9,8 @@ import pytest
 
 from pipeline.common import cache, retry, runlog
 
-
 # --- cache keys -----------------------------------------------------------
+
 
 def test_key_ignores_dictionary_order():
     a = cache.make_key("keyframes", 1, {"prompt": "a lamp", "seed": 7})
@@ -47,6 +48,7 @@ def test_key_changes_when_an_input_file_changes(tmp_path):
 
 
 # --- manifest ---------------------------------------------------------------
+
 
 @pytest.fixture
 def manifest(tmp_path):
@@ -97,6 +99,7 @@ def test_undoing_an_edit_restores_the_earlier_output(tmp_path, manifest):
 
 # --- retries ----------------------------------------------------------------
 
+
 def test_retryable_errors_are_retried_until_success():
     calls = []
 
@@ -138,9 +141,17 @@ def test_backoff_grows_and_is_capped():
 
 # --- run log ----------------------------------------------------------------
 
+
 def test_a_successful_call_is_logged(isolated_runs):
-    with runlog.model_call(stage="keyframes", provider="cloudflare", model="flux", shot="s01",
-                           params={"size": 1024}, seed=7, prompt="a lamp") as rec:
+    with runlog.model_call(
+        stage="keyframes",
+        provider="cloudflare",
+        model="flux",
+        shot="s01",
+        params={"size": 1024},
+        seed=7,
+        prompt="a lamp",
+    ) as rec:
         rec["output"] = "outputs/keyframes/s01.png"
         rec["cost"] = {"unit": "neurons", "amount": 104}
 

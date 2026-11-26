@@ -1,20 +1,10 @@
-# Wan 2.2 TI2V-5B image-to-video, written to run on a Kaggle session with two T4 GPUs.
-#
-# This file is not imported by the pipeline. pipeline/providers/kaggle.py copies
-# it to Kaggle with one line added at the top:  JOB_JSON = r'''{...}'''
-#
-# The job description holds:
-#   inputs    files to fetch: {"name", "b64"} or {"name", "url"}
-#   tasks     one clip each: id, image, prompt, seed, width, height, num_frames,
-#             steps, guidance, precision ("fp16" or "fp32")
-#   settings  model, negative_prompt, time_budget_min, fps
-#
-# Rules this script follows, because nothing can be watched while it runs:
-#   - It never raises to the top. Every task's error is caught and recorded.
-#   - It stops starting new tasks when the time budget is nearly spent.
-#   - Each clip is written the moment it is finished.
-#   - It always ends by writing results.json.
-#
+"""Remote Kaggle runner for Wan 2.2 TI2V-5B image-to-video batch generation.
+
+Inputs: injected JOB_JSON header (base64 keyframe JPEGs, motion tasks, model settings).
+Outputs: per-shot MP4 clips, diagnostic preview JPEGs, job.log, and results.json in /kaggle/working.
+Failure behaviour: runs preflight checks for internet/GPU; catches all per-task exceptions,
+    stops before exceeding time_budget_min, and always writes results.json.
+"""
 # Memory plan for 2 x T4 (16 GB each) and about 30 GB of RAM:
 #   1. Encode every prompt once on the CPU, then free the 11 GB text encoder.
 #   2. Load one pipeline per GPU without a text encoder.
@@ -77,10 +67,20 @@ def scratch_dir():
 
 
 def pip_install():
-    packages = ["diffusers", "transformers", "accelerate", "ftfy", "imageio", "imageio-ffmpeg", "sentencepiece", "psutil"]
+    packages = [
+        "diffusers",
+        "transformers",
+        "accelerate",
+        "ftfy",
+        "imageio",
+        "imageio-ffmpeg",
+        "sentencepiece",
+        "psutil",
+    ]
     started = time.time()
-    result = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", *packages],
-                            capture_output=True, text=True)
+    result = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "-U", *packages], capture_output=True, text=True
+    )
     log("pip install finished in %.0fs (exit %d)" % (time.time() - started, result.returncode))
     if result.returncode != 0:
         log("pip stderr: " + result.stderr[-800:])
@@ -102,6 +102,7 @@ def fetch_inputs(folder):
 def ram_gb():
     try:
         import psutil
+
         memory = psutil.virtual_memory()
         return round(memory.used / 1e9, 1), round(memory.total / 1e9, 1)
     except Exception:
@@ -124,15 +125,23 @@ def encode_prompts(model, tasks, scratch):
         pipe = None
         try:
             pipe = WanImageToVideoPipeline.from_pretrained(
-                model, transformer=None, vae=None, torch_dtype=dtype, cache_dir=scratch,
+                model,
+                transformer=None,
+                vae=None,
+                torch_dtype=dtype,
+                cache_dir=scratch,
             )
             log("text encoder loaded as %s; RAM used/total GB: %s" % (label, ram_gb()))
             embeds = {}
             with torch.no_grad():
                 for prompt in prompts:
                     positive, negative_embeds = pipe.encode_prompt(
-                        prompt=prompt, negative_prompt=negative, do_classifier_free_guidance=True,
-                        num_videos_per_prompt=1, max_sequence_length=512, device=torch.device("cpu"),
+                        prompt=prompt,
+                        negative_prompt=negative,
+                        do_classifier_free_guidance=True,
+                        num_videos_per_prompt=1,
+                        max_sequence_length=512,
+                        device=torch.device("cpu"),
                     )
                     if not (torch.isfinite(positive).all() and torch.isfinite(negative_embeds).all()):
                         raise RuntimeError("text encoder produced non-finite values")
@@ -159,7 +168,12 @@ def load_pipeline(model, gpu, precision, scratch):
     dtype = torch.float16 if precision == "fp16" else torch.float32
     vae = AutoencoderKLWan.from_pretrained(model, subfolder="vae", torch_dtype=torch.float32, cache_dir=scratch)
     pipe = WanImageToVideoPipeline.from_pretrained(
-        model, vae=vae, text_encoder=None, tokenizer=None, torch_dtype=dtype, cache_dir=scratch,
+        model,
+        vae=vae,
+        text_encoder=None,
+        tokenizer=None,
+        torch_dtype=dtype,
+        cache_dir=scratch,
     )
     if precision == "fp16":
         pipe.enable_model_cpu_offload(gpu_id=gpu)
@@ -171,8 +185,10 @@ def load_pipeline(model, gpu, precision, scratch):
         tiling = "on"
     except Exception as exc:
         tiling = "unsupported (%s)" % type(exc).__name__
-    log("pipeline for GPU %d (%s) loaded in %.0fs; VAE tiling %s; RAM %s"
-        % (gpu, precision, time.time() - started, tiling, ram_gb()))
+    log(
+        "pipeline for GPU %d (%s) loaded in %.0fs; VAE tiling %s; RAM %s"
+        % (gpu, precision, time.time() - started, tiling, ram_gb())
+    )
     return pipe, round(time.time() - started, 1), tiling
 
 
@@ -201,10 +217,20 @@ def run_task(pipe, task, gpu, embeds, inputs, load_info):
     from PIL import Image, ImageOps
 
     record = {
-        "id": task["id"], "status": "error", "gpu": gpu, "width": task["width"], "height": task["height"],
-        "num_frames": task["num_frames"], "steps": task["steps"], "guidance": task["guidance"],
-        "precision": task.get("precision", "fp16"), "seed": task["seed"], "prompt": task["prompt"],
-        "image": task["image"], "load_s": load_info[0], "vae_tiling": load_info[1],
+        "id": task["id"],
+        "status": "error",
+        "gpu": gpu,
+        "width": task["width"],
+        "height": task["height"],
+        "num_frames": task["num_frames"],
+        "steps": task["steps"],
+        "guidance": task["guidance"],
+        "precision": task.get("precision", "fp16"),
+        "seed": task["seed"],
+        "prompt": task["prompt"],
+        "image": task["image"],
+        "load_s": load_info[0],
+        "vae_tiling": load_info[1],
     }
     started = time.time()
     try:
@@ -220,8 +246,11 @@ def run_task(pipe, task, gpu, embeds, inputs, load_info):
             image=image,
             prompt_embeds=positive.to(dtype),
             negative_prompt_embeds=negative.to(dtype),
-            height=task["height"], width=task["width"], num_frames=task["num_frames"],
-            num_inference_steps=task["steps"], guidance_scale=task["guidance"],
+            height=task["height"],
+            width=task["width"],
+            num_frames=task["num_frames"],
+            num_inference_steps=task["steps"],
+            guidance_scale=task["guidance"],
             generator=generator,
         )
         frames = output.frames[0]
@@ -257,8 +286,14 @@ def worker(gpu, tasks, embeds, inputs, model, scratch, load_lock):
         estimate = task.get("estimate_min", 0)
         if minutes_left() < max(4, estimate):
             with LOCK:
-                RESULTS["tasks"].append({"id": task["id"], "status": "skipped", "gpu": gpu,
-                                         "error": "time budget reached before this task started"})
+                RESULTS["tasks"].append(
+                    {
+                        "id": task["id"],
+                        "status": "skipped",
+                        "gpu": gpu,
+                        "error": "time budget reached before this task started",
+                    }
+                )
             save_results()
             log("task %s skipped: %.1f min left" % (task["id"], minutes_left()))
             continue
@@ -272,9 +307,15 @@ def worker(gpu, tasks, embeds, inputs, model, scratch, load_lock):
                 load_info, current_precision = (seconds, tiling), precision
             except Exception as exc:
                 with LOCK:
-                    RESULTS["tasks"].append({"id": task["id"], "status": "error", "gpu": gpu,
-                                             "error": "pipeline load failed: %s: %s" % (type(exc).__name__, str(exc)[:300]),
-                                             "traceback": traceback.format_exc()[-1500:]})
+                    RESULTS["tasks"].append(
+                        {
+                            "id": task["id"],
+                            "status": "error",
+                            "gpu": gpu,
+                            "error": "pipeline load failed: %s: %s" % (type(exc).__name__, str(exc)[:300]),
+                            "traceback": traceback.format_exc()[-1500:],
+                        }
+                    )
                 save_results()
                 log("pipeline load failed on GPU %d: %s" % (gpu, exc))
                 current_precision = None
@@ -282,12 +323,12 @@ def worker(gpu, tasks, embeds, inputs, model, scratch, load_lock):
         run_task(pipe, task, gpu, embeds, inputs, load_info)
 
 
-
 def preflight():
     """Fail in seconds, not after a 14-minute pip timeout, when Kaggle gave the session
     no network or no GPU (both happen when the account is not phone-verified)."""
     import shutil
     import socket
+
     ok = True
     try:
         socket.getaddrinfo("pypi.org", 443)
@@ -295,7 +336,9 @@ def preflight():
         RESULTS["notes"].append("no internet in this session (%s); is the Kaggle account phone-verified?" % exc)
         ok = False
     if shutil.which("nvidia-smi") is None:
-        RESULTS["notes"].append("no GPU in this session (nvidia-smi missing); is the Kaggle account phone-verified and is GPU quota left?")
+        RESULTS["notes"].append(
+            "no GPU in this session (nvidia-smi missing); is the Kaggle account phone-verified and is GPU quota left?"
+        )
         ok = False
     RESULTS["environment"]["preflight_ok"] = ok
     return ok
@@ -310,16 +353,20 @@ def main():
     pip_install()
 
     import torch
+
     gpus = torch.cuda.device_count()
-    RESULTS["environment"].update({
-        "torch": torch.__version__,
-        "gpu_count": gpus,
-        "gpus": [torch.cuda.get_device_name(i) for i in range(gpus)],
-        "python": sys.version.split()[0],
-        "ram_total_gb": ram_gb()[1],
-    })
+    RESULTS["environment"].update(
+        {
+            "torch": torch.__version__,
+            "gpu_count": gpus,
+            "gpus": [torch.cuda.get_device_name(i) for i in range(gpus)],
+            "python": sys.version.split()[0],
+            "ram_total_gb": ram_gb()[1],
+        }
+    )
     try:
         import diffusers
+
         RESULTS["environment"]["diffusers"] = diffusers.__version__
     except Exception as exc:
         RESULTS["notes"].append("diffusers import failed: %s" % exc)
@@ -341,7 +388,8 @@ def main():
     shares = [tasks[index::gpus] for index in range(gpus)]
     threads = [
         threading.Thread(target=worker, args=(gpu, share, embeds, inputs, model, os.environ["HF_HOME"], load_lock))
-        for gpu, share in enumerate(shares) if share
+        for gpu, share in enumerate(shares)
+        if share
     ]
     for thread in threads:
         thread.start()

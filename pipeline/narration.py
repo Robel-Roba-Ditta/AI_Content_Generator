@@ -1,10 +1,13 @@
-"""Narration stage: one speech call per shot, then the timeline.
+"""Narration stage: one speech call per shot, then build the timeline.
 
-Each line is generated as its own file, so changing one line costs one call.
-The stage then measures every line and writes outputs/timeline.json, where a
-shot lasts as long as its narration needs or its planned length, whichever is
-longer. The narration sets the cut.
+Inputs: storyboard.json (`narration.*`, `shots[].narration.text`, `shots[].duration_s`, `end_card.duration_s`).
+Outputs: outputs/narration/<shot_id>.wav and outputs/timeline.json.
+Cache key: SHA-256 of stage, version, model, voice, style_instruction, and NFC-normalised text.
+Failure behaviour: retries transient errors with backoff; on QuotaExhausted falls back to
+    `narration.fallback_model` if configured, or keeps stale WAVs / records missing lines
+    in timeline.json without crashing.
 """
+
 from __future__ import annotations
 
 import json
@@ -27,12 +30,16 @@ def line_path(shot_id: str) -> Path:
 
 def line_key(board: dict[str, Any], shot: dict[str, Any], model: str | None = None) -> str:
     narration = board["narration"]
-    return cache.make_key(STAGE, VERSION, {
-        "model": model or narration["model"],
-        "voice": narration["voice"],
-        "style_instruction": narration["style_instruction"],
-        "text": shot["narration"]["text"],
-    })
+    return cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            "model": model or narration["model"],
+            "voice": narration["voice"],
+            "style_instruction": narration["style_instruction"],
+            "text": shot["narration"]["text"],
+        },
+    )
 
 
 def wav_seconds(path: Path) -> float:
@@ -57,16 +64,18 @@ def build_timeline(board: dict[str, Any], measured: dict[str, float]) -> dict[st
         needed = lead_in + spoken + tail if spoken else 0.0
         frames = frames_for(max(shot["duration_s"], needed))
         start = frame_cursor / config.FPS
-        shots.append({
-            "id": shot["id"],
-            "start_s": round(start, 4),
-            "duration_s": round(frames / config.FPS, 4),
-            "frames": frames,
-            "planned_s": shot["duration_s"],
-            "narration_s": round(spoken, 3),
-            "narration_start_s": round(start + lead_in, 4) if spoken else None,
-            "stretched": needed > shot["duration_s"],
-        })
+        shots.append(
+            {
+                "id": shot["id"],
+                "start_s": round(start, 4),
+                "duration_s": round(frames / config.FPS, 4),
+                "frames": frames,
+                "planned_s": shot["duration_s"],
+                "narration_s": round(spoken, 3),
+                "narration_start_s": round(start + lead_in, 4) if spoken else None,
+                "stretched": needed > shot["duration_s"],
+            }
+        )
         frame_cursor += frames
 
     card_frames = frames_for(board["end_card"]["duration_s"])
@@ -91,8 +100,10 @@ def timeline_problem(timeline: dict[str, Any]) -> str | None:
     longest = sorted(timeline["shots"], key=lambda s: s["narration_s"], reverse=True)[:3]
     names = ", ".join(f"{s['id']} ({s['narration_s']:.1f}s)" for s in longest)
     direction = "Shorten" if total > MAX_FILM_S else "Lengthen"
-    return (f"the film would run {total:.1f}s; it must be {MIN_FILM_S:.0f} to {MAX_FILM_S:.0f}s. "
-            f"{direction} the narration. Longest lines: {names}")
+    return (
+        f"the film would run {total:.1f}s; it must be {MIN_FILM_S:.0f} to {MAX_FILM_S:.0f}s. "
+        f"{direction} the narration. Longest lines: {names}"
+    )
 
 
 def _generate(board: dict[str, Any], shot: dict[str, Any], manifest: cache.Manifest) -> None:
@@ -107,9 +118,13 @@ def _generate(board: dict[str, Any], shot: dict[str, Any], manifest: cache.Manif
         key = line_key(board, shot, model)
         try:
             wav = gemini.synthesize(
-                model, shot["narration"]["text"], voice=narration["voice"],
+                model,
+                shot["narration"]["text"],
+                voice=narration["voice"],
                 style_instruction=narration["style_instruction"],
-                stage=STAGE, shot=shot["id"], cache_key=key,
+                stage=STAGE,
+                shot=shot["id"],
+                cache_key=key,
             )
         except QuotaExhausted as exc:
             last = exc
@@ -135,8 +150,7 @@ def timeline_from_disk(board: dict[str, Any]) -> dict[str, Any]:
     return timeline
 
 
-def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
-        force: set[str] | None = None) -> dict[str, Any]:
+def run(board: dict[str, Any], manifest: cache.Manifest | None = None, force: set[str] | None = None) -> dict[str, Any]:
     """Generate what changed, then write and return the timeline."""
     manifest = manifest or cache.Manifest()
     force = force or set()

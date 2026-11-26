@@ -15,6 +15,7 @@ Usage:
 Results land in outputs/experiments/E7_wan_calibration/ and every task is
 logged to runs.jsonl with experiment_id E7.
 """
+
 from __future__ import annotations
 
 import io
@@ -87,8 +88,10 @@ def report(outcome: dict) -> None:
         check = "black" if task.get("black") else "frozen" if task.get("frozen") else "picture ok"
         if task.get("status") not in ("ok", "black"):
             check = (task.get("error") or "")[:60]
-        print(f"{task.get('id', '?'):30s} {task.get('status', '?'):8s} {task.get('seconds', 0) or 0:6.0f} "
-              f"{task.get('seconds_per_step', 0) or 0:7.1f} {task.get('peak_vram_gb', 0) or 0:8.1f}  {check}")
+        print(
+            f"{task.get('id', '?'):30s} {task.get('status', '?'):8s} {task.get('seconds', 0) or 0:6.0f} "
+            f"{task.get('seconds_per_step', 0) or 0:7.1f} {task.get('peak_vram_gb', 0) or 0:8.1f}  {check}"
+        )
     if results.get("fatal_traceback"):
         print("\nfatal error on Kaggle:\n" + results["fatal_traceback"][-1500:])
 

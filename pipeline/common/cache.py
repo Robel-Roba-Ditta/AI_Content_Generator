@@ -14,6 +14,7 @@ A stage asks ``status(path, key)`` before doing any work:
 Every generated file is also copied into .cache/store/ under its key, so
 undoing an edit brings the earlier output back without a new model call.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -43,9 +44,7 @@ def _normalise(value: Any) -> Any:
 
 def canonical(value: Any) -> bytes:
     """Canonical JSON: sorted keys, NFC text, no insignificant whitespace."""
-    return json.dumps(
-        _normalise(value), sort_keys=True, ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")
+    return json.dumps(_normalise(value), sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 def file_sha256(path: Path) -> str:
@@ -56,8 +55,7 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def make_key(stage: str, version: int, spec: dict[str, Any],
-             input_files: dict[str, Path] | None = None) -> str:
+def make_key(stage: str, version: int, spec: dict[str, Any], input_files: dict[str, Path] | None = None) -> str:
     """The cache key for one output.
 
     ``spec`` holds the model, parameters, prompts and seeds. ``input_files``

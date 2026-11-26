@@ -1,4 +1,5 @@
 """Timeline arithmetic and the radio-cut text. No provider is called."""
+
 from __future__ import annotations
 
 from pipeline import narration, radio

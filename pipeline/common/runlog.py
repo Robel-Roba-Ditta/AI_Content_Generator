@@ -8,6 +8,7 @@ Two kinds of line are written:
   how many were generated. This is the written proof that a re-run only
   regenerated what changed.
 """
+
 from __future__ import annotations
 
 import json
@@ -98,19 +99,22 @@ def model_call(
         write(rec)
 
 
-def stage_summary(stage: str, *, reused: list[str], generated: list[str],
-                  failed: list[str] | None = None, note: str | None = None) -> None:
+def stage_summary(
+    stage: str, *, reused: list[str], generated: list[str], failed: list[str] | None = None, note: str | None = None
+) -> None:
     """Record what one stage run reused and what it regenerated."""
-    write({
-        "event": "stage_summary",
-        "stage": stage,
-        "reused": len(reused),
-        "generated": len(generated),
-        "failed": len(failed or []),
-        "generated_items": generated,
-        "failed_items": failed or [],
-        "note": note,
-    })
+    write(
+        {
+            "event": "stage_summary",
+            "stage": stage,
+            "reused": len(reused),
+            "generated": len(generated),
+            "failed": len(failed or []),
+            "generated_items": generated,
+            "failed_items": failed or [],
+            "note": note,
+        }
+    )
     line = f"[{stage}] reused {len(reused)}, generated {len(generated)}"
     if failed:
         line += f", failed {len(failed)}: {', '.join(failed)}"

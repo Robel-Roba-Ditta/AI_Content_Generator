@@ -1,13 +1,13 @@
 """Script stage: draft a storyboard from the story, for a person to edit.
 
-Reads story/brief.md (the story in the author's own words) and asks Gemini for
-a storyboard that satisfies the schema. The result is written to
-storyboard.draft.json. It never touches storyboard.json: a person reads the
-draft, corrects the narration, and saves it as the real storyboard.
-
-This stage is not part of `make film`. The storyboard is the source of truth;
-this only helps to write its first version.
+Inputs: story/brief.md, schema/storyboard.schema.json, examples/storyboard.example.json.
+Outputs: storyboard.draft.json (never overwrites storyboard.json automatically).
+Cache key: none (interactive drafting step, outside `make film`).
+Failure behaviour: retries transient Gemini text API errors with exponential backoff;
+    if the first JSON violates schema/semantic rules, performs one repair prompt,
+    then reports remaining issues for manual editing.
 """
+
 from __future__ import annotations
 
 import json
@@ -61,9 +61,12 @@ def build_prompt(brief: str, language: str = "am") -> str:
     example = EXAMPLE.read_text(encoding="utf-8")
     return (
         INSTRUCTIONS.format(language=language)
-        + "\n\n## The story, in the author's words\n\n" + brief.strip()
-        + "\n\n## JSON Schema\n\n" + schema
-        + "\n\n## An example of the format (a different story)\n\n" + example
+        + "\n\n## The story, in the author's words\n\n"
+        + brief.strip()
+        + "\n\n## JSON Schema\n\n"
+        + schema
+        + "\n\n## An example of the format (a different story)\n\n"
+        + example
     )
 
 
@@ -88,7 +91,8 @@ def draft(brief: str, language: str = "am") -> tuple[dict, list[str]]:
         print(f"  first draft has {len(problems)} problem(s); asking for a corrected version")
         repair = (
             prompt
-            + "\n\n## Your previous answer\n\n" + json.dumps(board, ensure_ascii=False)
+            + "\n\n## Your previous answer\n\n"
+            + json.dumps(board, ensure_ascii=False)
             + "\n\n## It breaks the contract in these ways. Return the corrected JSON only.\n\n"
             + "\n".join(f"- {p}" for p in problems[:40])
         )

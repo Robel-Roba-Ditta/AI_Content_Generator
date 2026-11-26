@@ -3,6 +3,7 @@
 Every path is derived from the repository root, so the pipeline behaves the
 same wherever the repository is cloned.
 """
+
 from __future__ import annotations
 
 import os
@@ -50,7 +51,10 @@ def git_commit() -> str | None:
     try:
         out = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
-            cwd=ROOT, capture_output=True, text=True, timeout=5,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
     except (OSError, subprocess.SubprocessError):
         return None

@@ -6,6 +6,7 @@ Three checks over every file git would track:
 2. No file may contain a value that is set in the local .env.
 3. No file may contain text shaped like a known provider key.
 """
+
 from __future__ import annotations
 
 import re
@@ -29,7 +30,17 @@ PATTERNS = {
 # Values in .env that are public identifiers, not credentials. The Kaggle
 # username is part of every job reference ("user/slug") written to runs.jsonl.
 PUBLIC_IDENTIFIERS = {"KAGGLE_USERNAME"}
-FALLBACK_IGNORE_DIRS = {".git", ".venv", ".cache", "__pycache__", ".pytest_cache", ".ruff_cache", "local", ".vscode", ".idea"}
+FALLBACK_IGNORE_DIRS = {
+    ".git",
+    ".venv",
+    ".cache",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    "local",
+    ".vscode",
+    ".idea",
+}
 FALLBACK_IGNORE_FILES = {".env", "kaggle.json", "access_token", ".DS_Store", "Thumbs.db", "desktop.ini"}
 
 

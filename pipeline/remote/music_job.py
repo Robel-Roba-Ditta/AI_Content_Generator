@@ -1,19 +1,10 @@
-# ACE-Step 1.5 score candidates, written to run on a Kaggle GPU session.
-#
-# This file is not imported by the pipeline. pipeline/providers/kaggle.py copies
-# it to Kaggle with one line added at the top:  JOB_JSON = r'''{...}'''
-#
-# The job description holds:
-#   music     caption, bpm, keyscale, duration_s, instrumental, seeds
-#   settings  repo, config_path, inference_steps, time_budget_min
-#
-# ACE-Step is run without its language-model planner. The score is
-# instrumental and the storyboard already fixes tempo, key and length, so the
-# planner has nothing to decide, and leaving it out removes a 2 GB download
-# and one way to fail.
-#
-# Like every remote job here: it never raises to the top and always ends by
-# writing results.json.
+"""Remote Kaggle runner for ACE-Step 1.5 instrumental score candidate generation.
+
+Inputs: injected JOB_JSON header (music caption/captions, bpm, keyscale, duration_s, seeds).
+Outputs: cand_<seed>.wav files, job.log, and results.json in /kaggle/working.
+Failure behaviour: runs preflight checks for internet/GPU; disables the optional 2 GB LLM
+    planner, catches all per-seed errors, and always writes results.json.
+"""
 
 import json
 import os
@@ -155,12 +146,12 @@ def scratch_dir():
     return best
 
 
-
 def preflight():
     """Fail in seconds, not after a 14-minute pip timeout, when Kaggle gave the session
     no network or no GPU (both happen when the account is not phone-verified)."""
     import shutil
     import socket
+
     ok = True
     try:
         socket.getaddrinfo("pypi.org", 443)
@@ -168,7 +159,9 @@ def preflight():
         RESULTS["notes"].append("no internet in this session (%s); is the Kaggle account phone-verified?" % exc)
         ok = False
     if shutil.which("nvidia-smi") is None:
-        RESULTS["notes"].append("no GPU in this session (nvidia-smi missing); is the Kaggle account phone-verified and is GPU quota left?")
+        RESULTS["notes"].append(
+            "no GPU in this session (nvidia-smi missing); is the Kaggle account phone-verified and is GPU quota left?"
+        )
         ok = False
     RESULTS["environment"]["preflight_ok"] = ok
     return ok
@@ -204,13 +197,23 @@ def main():
     with open(generator_path, "w") as handle:
         handle.write(GENERATOR)
 
-    env = dict(os.environ, ACESTEP_CHECKPOINTS_DIR=os.path.join(scratch, "acestep_checkpoints"),
-               ACESTEP_INIT_LLM="false", HF_HOME=os.path.join(scratch, "hf"))
+    env = dict(
+        os.environ,
+        ACESTEP_CHECKPOINTS_DIR=os.path.join(scratch, "acestep_checkpoints"),
+        ACESTEP_INIT_LLM="false",
+        HF_HOME=os.path.join(scratch, "hf"),
+    )
     budget_s = int(SETTINGS.get("time_budget_min", 60) * 60 - (time.time() - START))
     started = time.time()
     try:
-        run = subprocess.run(uv + ["run", "python", generator_path, job_path, OUT, inner_results],
-                             cwd=repo_dir, env=env, capture_output=True, text=True, timeout=max(300, budget_s))
+        run = subprocess.run(
+            uv + ["run", "python", generator_path, job_path, OUT, inner_results],
+            cwd=repo_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=max(300, budget_s),
+        )
         log("generator exit %d in %.0fs" % (run.returncode, time.time() - started))
         log("generator stdout tail: " + run.stdout[-1500:])
         if run.returncode != 0:

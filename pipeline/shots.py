@@ -1,22 +1,14 @@
 """Moving-shots stage: Wan 2.2 image-to-video on Kaggle's free T4 GPUs.
 
-For every shot whose motion.mode is "wan", the keyframe plus a short motion
-prompt becomes a clip of a few seconds. The work runs remotely:
-
-    build a job  ->  push it to Kaggle  ->  wait  ->  download the clips
-
-Shots go in small batches, most important first, at most two jobs at a time.
-A Kaggle job cannot be watched while it runs and it is not documented whether
-its outputs survive being killed, so a small batch limits what one failure
-can cost.
-
-This stage is allowed to fail. A shot without a clip is rendered by the
-assembly stage as a slow pan and zoom over its keyframe, so the film is
-always complete.
-
-A clip's cache key includes the content hash of its keyframe: change the
-keyframe and the clip is stale.
+Inputs: storyboard.json (`video.*`, `shots[].motion`, `shots[].framing`) and outputs/keyframes/<shot_id>.png.
+Outputs: outputs/shots/<shot_id>.mp4.
+Cache key: SHA-256 of stage, version, video settings, motion prompt/seed, framing focus,
+    and the SHA-256 content hash of the input keyframe PNG.
+Failure behaviour: non-blocking; if Kaggle credentials are missing, GPU/internet is unavailable,
+    or a clip fails black/frozen frame checks, assembly automatically falls back to FFmpeg
+    Ken Burns pan-and-zoom on the shot's keyframe.
 """
+
 from __future__ import annotations
 
 import base64
@@ -53,8 +45,11 @@ def settings_of(board: dict[str, Any]) -> dict[str, Any]:
     video = board["video"]
     return {
         "model": video["model"],
-        "width": video["width"], "height": video["height"], "num_frames": video["num_frames"],
-        "steps": video["steps"], "guidance": video["guidance"],
+        "width": video["width"],
+        "height": video["height"],
+        "num_frames": video["num_frames"],
+        "steps": video["steps"],
+        "guidance": video["guidance"],
         "precision": video.get("precision", "fp16"),
         "negative_prompt": video.get("negative_prompt", DEFAULT_NEGATIVE),
     }
@@ -62,11 +57,17 @@ def settings_of(board: dict[str, Any]) -> dict[str, Any]:
 
 def clip_key(board: dict[str, Any], shot: dict[str, Any]) -> str:
     framing = shot.get("framing", {})
-    return cache.make_key(STAGE, VERSION, {
-        **settings_of(board),
-        "prompt": shot["motion"]["prompt"], "seed": shot["motion"]["seed"],
-        "focus": [framing.get("focus_x", 0.5), framing.get("focus_y", 0.5)],
-    }, {"keyframe": keyframe_path(shot["id"])})
+    return cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            **settings_of(board),
+            "prompt": shot["motion"]["prompt"],
+            "seed": shot["motion"]["seed"],
+            "focus": [framing.get("focus_x", 0.5), framing.get("focus_y", 0.5)],
+        },
+        {"keyframe": keyframe_path(shot["id"])},
+    )
 
 
 def input_for(shot_id: str, side: int) -> dict[str, str]:
@@ -81,11 +82,18 @@ def input_for(shot_id: str, side: int) -> dict[str, str]:
 def task_for(board: dict[str, Any], shot: dict[str, Any]) -> dict[str, Any]:
     settings, framing = settings_of(board), shot.get("framing", {})
     return {
-        "id": shot["id"], "image": f"{shot['id']}.jpg",
-        "prompt": shot["motion"]["prompt"], "seed": shot["motion"]["seed"],
-        "width": settings["width"], "height": settings["height"], "num_frames": settings["num_frames"],
-        "steps": settings["steps"], "guidance": settings["guidance"], "precision": settings["precision"],
-        "focus_x": framing.get("focus_x", 0.5), "focus_y": framing.get("focus_y", 0.5),
+        "id": shot["id"],
+        "image": f"{shot['id']}.jpg",
+        "prompt": shot["motion"]["prompt"],
+        "seed": shot["motion"]["seed"],
+        "width": settings["width"],
+        "height": settings["height"],
+        "num_frames": settings["num_frames"],
+        "steps": settings["steps"],
+        "guidance": settings["guidance"],
+        "precision": settings["precision"],
+        "focus_x": framing.get("focus_x", 0.5),
+        "focus_y": framing.get("focus_y", 0.5),
     }
 
 
@@ -97,8 +105,10 @@ def build_job(board: dict[str, Any], batch: list[dict[str, Any]], name: str) -> 
         "inputs": [input_for(shot["id"], side) for shot in batch],
         "tasks": [task_for(board, shot) for shot in batch],
         "settings": {
-            "model": settings["model"], "negative_prompt": settings["negative_prompt"],
-            "time_budget_min": board["video"].get("time_budget_min", 150), "fps": config.FPS,
+            "model": settings["model"],
+            "negative_prompt": settings["negative_prompt"],
+            "time_budget_min": board["video"].get("time_budget_min", 150),
+            "fps": config.FPS,
         },
     }
 
@@ -107,31 +117,55 @@ def log_job(outcome: dict[str, Any], model: str, stage: str = STAGE) -> None:
     """Copy a finished Kaggle job into runs.jsonl: one line for the job, one per clip."""
     results = outcome.get("results", {})
     environment = results.get("environment", {})
-    runlog.write({
-        "event": "remote_job", "stage": stage, "provider": "kaggle", "kaggle_ref": outcome.get("ref"),
-        "status": outcome.get("status"), "wall_s": outcome.get("wall_s"),
-        "remote_elapsed_s": results.get("elapsed_s"), "environment": environment,
-        "notes": results.get("notes", []),
-        "cost": {"unit": "gpu_session_seconds", "amount": results.get("elapsed_s"),
-                 "gpus": environment.get("gpu_count")},
-    })
+    runlog.write(
+        {
+            "event": "remote_job",
+            "stage": stage,
+            "provider": "kaggle",
+            "kaggle_ref": outcome.get("ref"),
+            "status": outcome.get("status"),
+            "wall_s": outcome.get("wall_s"),
+            "remote_elapsed_s": results.get("elapsed_s"),
+            "environment": environment,
+            "notes": results.get("notes", []),
+            "cost": {
+                "unit": "gpu_session_seconds",
+                "amount": results.get("elapsed_s"),
+                "gpus": environment.get("gpu_count"),
+            },
+        }
+    )
     for task in results.get("tasks", []):
-        runlog.write({
-            "event": "model_call", "stage": stage, "shot": task.get("id"), "provider": "kaggle", "model": model,
-            "params": {k: task.get(k) for k in ("width", "height", "num_frames", "steps", "guidance", "precision")},
-            "seed": task.get("seed"), "prompt": task.get("prompt"),
-            "status": task.get("status"), "error": task.get("error"),
-            "latency_s": task.get("seconds"),
-            "cost": {"unit": "gpu_seconds", "amount": task.get("seconds"),
-                     "gpu": (environment.get("gpus") or [None])[0]},
-            "seconds_per_step": task.get("seconds_per_step"), "peak_vram_gb": task.get("peak_vram_gb"),
-            "frame_check": {k: task.get(k) for k in ("black", "frozen", "mean", "std", "first_last_diff")},
-            "output": task.get("output"), "kaggle_ref": outcome.get("ref"),
-        })
+        runlog.write(
+            {
+                "event": "model_call",
+                "stage": stage,
+                "shot": task.get("id"),
+                "provider": "kaggle",
+                "model": model,
+                "params": {k: task.get(k) for k in ("width", "height", "num_frames", "steps", "guidance", "precision")},
+                "seed": task.get("seed"),
+                "prompt": task.get("prompt"),
+                "status": task.get("status"),
+                "error": task.get("error"),
+                "latency_s": task.get("seconds"),
+                "cost": {
+                    "unit": "gpu_seconds",
+                    "amount": task.get("seconds"),
+                    "gpu": (environment.get("gpus") or [None])[0],
+                },
+                "seconds_per_step": task.get("seconds_per_step"),
+                "peak_vram_gb": task.get("peak_vram_gb"),
+                "frame_check": {k: task.get(k) for k in ("black", "frozen", "mean", "std", "first_last_diff")},
+                "output": task.get("output"),
+                "kaggle_ref": outcome.get("ref"),
+            }
+        )
 
 
-def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
-        force: set[str] | None = None) -> dict[str, list[str]]:
+def run(
+    board: dict[str, Any], manifest: cache.Manifest | None = None, force: set[str] | None = None
+) -> dict[str, list[str]]:
     """Generate the clips that changed. Blocks until the Kaggle jobs finish."""
     manifest = manifest or cache.Manifest()
     force = force or set()
@@ -147,7 +181,9 @@ def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
             continue
         key = clip_key(board, shot)
         path = clip_path(sid)
-        if sid not in force and (manifest.status(path, key) == "fresh" or manifest.restore(path, key, stage=STAGE, shot=sid)):
+        if sid not in force and (
+            manifest.status(path, key) == "fresh" or manifest.restore(path, key, stage=STAGE, shot=sid)
+        ):
             reused.append(sid)
             continue
         pending.append((shot, key))
@@ -161,7 +197,7 @@ def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
     if pending:
         pending.sort(key=lambda item: item[0]["motion"]["priority"])
         size = board["video"].get("batch_size", 3)
-        batches = [pending[i:i + size] for i in range(0, len(pending), size)]
+        batches = [pending[i : i + size] for i in range(0, len(pending), size)]
         stamp = time.strftime("%m%d-%H%M")
         model = board["video"]["model"]
         print(f"  {len(pending)} clip(s) to make in {len(batches)} Kaggle job(s), up to {MAX_PARALLEL_JOBS} at a time")
@@ -171,8 +207,13 @@ def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
             slug = f"heritage-shots-{stamp}-b{index + 1}"
             dest = config.JOBS / slug / "out"
             try:
-                outcome = kaggle.run(slug, "wan_job.py", build_job(board, [s for s, _ in batch], slug), dest,
-                                     timeout_s=(board["video"].get("time_budget_min", 150) + 45) * 60)
+                outcome = kaggle.run(
+                    slug,
+                    "wan_job.py",
+                    build_job(board, [s for s, _ in batch], slug),
+                    dest,
+                    timeout_s=(board["video"].get("time_budget_min", 150) + 45) * 60,
+                )
             except Exception as exc:
                 outcome = {"ref": slug, "status": "push_failed", "wall_s": 0, "results": {"notes": [str(exc)[:400]]}}
             return batch, outcome, dest

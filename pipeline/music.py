@@ -1,13 +1,13 @@
 """Music stage: score candidates from ACE-Step 1.5 on Kaggle.
 
-Every seed gives a different piece, so the stage works like a composer's
-sketchbook: it generates one candidate per seed in music.seeds, a person
-listens to them under the narration, and writes the index of the winner in
-music.chosen with a reason. Assembly then uses that candidate.
-
-This stage is allowed to fail. Without any candidate the assembly stage uses
-a generated placeholder drone, and the quality check says so.
+Inputs: storyboard.json (`music.*`: model, caption/candidate_captions, bpm, keyscale, duration_s, instrumental, seeds).
+Outputs: outputs/music/cand_<seed>.wav.
+Cache key: SHA-256 of stage, version, model, effective caption, bpm, keyscale, duration_s,
+    instrumental flag, seed, and inference steps.
+Failure behaviour: non-blocking; if Kaggle credentials or GPU access are unavailable,
+    assembly falls back to a deterministic FFmpeg placeholder pad and QC flags it.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -37,11 +37,20 @@ def candidate_caption(board: dict[str, Any], index: int) -> str:
 
 def candidate_key(board: dict[str, Any], seed: int, caption: str | None = None) -> str:
     music = board["music"]
-    return cache.make_key(STAGE, VERSION, {
-        "model": music["model"], "caption": caption or music["caption"], "bpm": music["bpm"],
-        "keyscale": music["keyscale"], "duration_s": music["duration_s"],
-        "instrumental": music["instrumental"], "seed": seed, "inference_steps": INFERENCE_STEPS,
-    })
+    return cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            "model": music["model"],
+            "caption": caption or music["caption"],
+            "bpm": music["bpm"],
+            "keyscale": music["keyscale"],
+            "duration_s": music["duration_s"],
+            "instrumental": music["instrumental"],
+            "seed": seed,
+            "inference_steps": INFERENCE_STEPS,
+        },
+    )
 
 
 def build_job(board: dict[str, Any], items: list[tuple[int, str]], name: str) -> dict[str, Any]:
@@ -49,8 +58,11 @@ def build_job(board: dict[str, Any], items: list[tuple[int, str]], name: str) ->
     return {
         "name": name,
         "music": {
-            "caption": music["caption"], "bpm": music["bpm"], "keyscale": music["keyscale"],
-            "duration_s": music["duration_s"], "instrumental": music["instrumental"],
+            "caption": music["caption"],
+            "bpm": music["bpm"],
+            "keyscale": music["keyscale"],
+            "duration_s": music["duration_s"],
+            "instrumental": music["instrumental"],
             "seeds": [seed for seed, _ in items],
             "captions": {str(seed): cap for seed, cap in items},
         },
@@ -62,29 +74,51 @@ def log_job(outcome: dict[str, Any], board: dict[str, Any]) -> None:
     """Copy a finished Kaggle job into runs.jsonl: one line for the job, one per candidate."""
     results, music = outcome.get("results", {}), board["music"]
     environment = results.get("environment", {})
-    runlog.write({
-        "event": "remote_job", "stage": STAGE, "provider": "kaggle", "kaggle_ref": outcome.get("ref"),
-        "status": outcome.get("status"), "wall_s": outcome.get("wall_s"),
-        "remote_elapsed_s": results.get("elapsed_s"), "environment": environment,
-        "notes": results.get("notes", []),
-        "cost": {"unit": "gpu_session_seconds", "amount": results.get("elapsed_s"), "gpus": 2},
-    })
-    for task in results.get("tasks", []):
-        runlog.write({
-            "event": "model_call", "stage": STAGE, "shot": task.get("id"), "provider": "kaggle",
-            "model": f"ACE-Step 1.5 ({music['model']})",
-            "params": {"bpm": music["bpm"], "keyscale": music["keyscale"], "duration_s": music["duration_s"],
-                       "instrumental": music["instrumental"], "inference_steps": INFERENCE_STEPS},
-            "seed": task.get("seed"), "prompt": music["caption"],
-            "status": task.get("status"), "error": task.get("error"), "latency_s": task.get("seconds"),
-            "cost": {"unit": "gpu_seconds", "amount": task.get("seconds"), "gpu": environment.get("gpu")},
-            "peak_vram_gb": task.get("peak_vram_gb"), "output": task.get("output"),
+    runlog.write(
+        {
+            "event": "remote_job",
+            "stage": STAGE,
+            "provider": "kaggle",
             "kaggle_ref": outcome.get("ref"),
-        })
+            "status": outcome.get("status"),
+            "wall_s": outcome.get("wall_s"),
+            "remote_elapsed_s": results.get("elapsed_s"),
+            "environment": environment,
+            "notes": results.get("notes", []),
+            "cost": {"unit": "gpu_session_seconds", "amount": results.get("elapsed_s"), "gpus": 2},
+        }
+    )
+    for task in results.get("tasks", []):
+        runlog.write(
+            {
+                "event": "model_call",
+                "stage": STAGE,
+                "shot": task.get("id"),
+                "provider": "kaggle",
+                "model": f"ACE-Step 1.5 ({music['model']})",
+                "params": {
+                    "bpm": music["bpm"],
+                    "keyscale": music["keyscale"],
+                    "duration_s": music["duration_s"],
+                    "instrumental": music["instrumental"],
+                    "inference_steps": INFERENCE_STEPS,
+                },
+                "seed": task.get("seed"),
+                "prompt": music["caption"],
+                "status": task.get("status"),
+                "error": task.get("error"),
+                "latency_s": task.get("seconds"),
+                "cost": {"unit": "gpu_seconds", "amount": task.get("seconds"), "gpu": environment.get("gpu")},
+                "peak_vram_gb": task.get("peak_vram_gb"),
+                "output": task.get("output"),
+                "kaggle_ref": outcome.get("ref"),
+            }
+        )
 
 
-def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
-        force: set[str] | None = None) -> dict[str, list[str]]:
+def run(
+    board: dict[str, Any], manifest: cache.Manifest | None = None, force: set[str] | None = None
+) -> dict[str, list[str]]:
     """Generate the candidates that changed. Blocks until the Kaggle job finishes."""
     manifest = manifest or cache.Manifest()
     force = force or set()
@@ -94,7 +128,9 @@ def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
     for index, seed in enumerate(board["music"]["seeds"]):
         caption = candidate_caption(board, index)
         name, path, key = f"cand_{seed}", candidate_path(seed), candidate_key(board, seed, caption)
-        if name not in force and (manifest.status(path, key) == "fresh" or manifest.restore(path, key, stage=STAGE, shot=name)):
+        if name not in force and (
+            manifest.status(path, key) == "fresh" or manifest.restore(path, key, stage=STAGE, shot=name)
+        ):
             reused.append(name)
         else:
             pending.append((seed, caption))

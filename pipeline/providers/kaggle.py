@@ -9,9 +9,9 @@ documented whether outputs survive a job that is killed. The remote scripts
 therefore never crash on purpose. They catch each task's error, respect a time
 budget and always finish with a results.json.
 """
+
 from __future__ import annotations
 
-import base64
 import json
 import re
 import shutil
@@ -58,16 +58,6 @@ def check_auth() -> str:
     if result.returncode != 0:
         raise RuntimeError(f"Kaggle auth check failed: {(result.stderr or result.stdout).strip()[-300:]}")
     return "authenticated"
-
-
-def embed_file(path: Path) -> dict[str, str]:
-    """A job input carried inside the script itself, base64 encoded."""
-    return {"name": Path(path).name, "b64": base64.b64encode(Path(path).read_bytes()).decode("ascii")}
-
-
-def url_input(name: str, url: str) -> dict[str, str]:
-    """A job input the remote script downloads, for example a file at a pinned commit."""
-    return {"name": name, "url": url}
 
 
 def slugify(text: str) -> str:
@@ -156,8 +146,9 @@ def download(ref: str, dest: Path) -> list[Path]:
     return sorted(p for p in dest.rglob("*") if p.is_file())
 
 
-def run(slug: str, remote_script: str, job: dict[str, Any], dest: Path, *,
-        gpu: bool = True, timeout_s: int = 4 * 3600) -> dict[str, Any]:
+def run(
+    slug: str, remote_script: str, job: dict[str, Any], dest: Path, *, gpu: bool = True, timeout_s: int = 4 * 3600
+) -> dict[str, Any]:
     """Build, push, wait and download. Returns the remote results.json plus job facts."""
     folder = build_job(slug, remote_script, job, gpu=gpu)
     started = time.time()

@@ -6,6 +6,7 @@ Two layers:
 2. Checks a schema cannot express (unique ids, references that must resolve,
    total length inside the 60 to 90 second window).
 """
+
 from __future__ import annotations
 
 import json
@@ -96,10 +97,12 @@ def load(path: Path | None = None) -> dict[str, Any]:
     """Read and validate the storyboard. Raises StoryboardError with every problem found."""
     path = path or config.STORYBOARD
     if not path.exists():
-        raise StoryboardError([
-            f"{path.name} does not exist yet. Write story/brief.md, run `make draft`, "
-            "then edit storyboard.draft.json and save it as storyboard.json."
-        ])
+        raise StoryboardError(
+            [
+                f"{path.name} does not exist yet. Write story/brief.md, run `make draft`, "
+                "then edit storyboard.draft.json and save it as storyboard.json."
+            ]
+        )
     try:
         board = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:

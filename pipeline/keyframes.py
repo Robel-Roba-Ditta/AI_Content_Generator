@@ -1,19 +1,14 @@
 """Keyframe stage: the reference sheet first, then one still per shot.
 
-The image model has no memory of the previous picture. Consistency comes from
-what it is given every time: the same reference image, the same character
-description and the same style block. So:
-
-1. Each character gets one reference sheet image (outputs/refs/<id>.png).
-2. Every keyframe that shows the character is conditioned on that sheet, and
-   its prompt repeats the fixed description and the style block word for word.
-
-Keyframes are square with the subject centred, so the vertical and the
-horizontal film are both crops of the same image.
-
-A keyframe's cache key includes the content hash of its reference sheet:
-regenerate the sheet and every keyframe that used it becomes stale.
+Inputs: storyboard.json (`style`, `characters[]`, `keyframes.*`, `shots[].keyframe`).
+Outputs: outputs/refs/<character_id>.png and outputs/keyframes/<shot_id>.png.
+Cache key: SHA-256 of stage/refs, version, model, size, composed prompt, seed,
+    plus SHA-256 content hashes of any referenced character sheets.
+Failure behaviour: retries transient HTTP/network errors; tries `seed + attempt * 1000`
+    up to `keyframes.max_attempts` on rejected prompts; stops cleanly on QuotaExhausted
+    or MissingKey while keeping any existing stale images.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -63,23 +58,37 @@ def shot_prompt(board: dict[str, Any], shot: dict[str, Any]) -> str:
 
 def sheet_key(board: dict[str, Any], character: dict[str, Any]) -> str:
     settings = board["keyframes"]
-    return cache.make_key("refs", VERSION, {
-        "model": settings["model"], "size": settings["size"],
-        "prompt": sheet_prompt(board, character), "seed": character["seed"],
-    })
+    return cache.make_key(
+        "refs",
+        VERSION,
+        {
+            "model": settings["model"],
+            "size": settings["size"],
+            "prompt": sheet_prompt(board, character),
+            "seed": character["seed"],
+        },
+    )
 
 
 def shot_key(board: dict[str, Any], shot: dict[str, Any]) -> str:
     settings = board["keyframes"]
     references = {f"ref_{ref}": sheet_path(ref) for ref in shot["keyframe"].get("characters", [])}
-    return cache.make_key(STAGE, VERSION, {
-        "model": settings["model"], "size": settings["size"],
-        "prompt": shot_prompt(board, shot), "seed": shot["keyframe"]["seed"],
-    }, references)
+    return cache.make_key(
+        STAGE,
+        VERSION,
+        {
+            "model": settings["model"],
+            "size": settings["size"],
+            "prompt": shot_prompt(board, shot),
+            "seed": shot["keyframe"]["seed"],
+        },
+        references,
+    )
 
 
-def _generate(board: dict[str, Any], prompt: str, seed: int, references: list[Path],
-              *, stage: str, shot: str | None, key: str) -> bytes:
+def _generate(
+    board: dict[str, Any], prompt: str, seed: int, references: list[Path], *, stage: str, shot: str | None, key: str
+) -> bytes:
     """One image. An error that is not a rate limit gets a new seed, up to max_attempts."""
     settings = board["keyframes"]
     attempts = settings.get("max_attempts", 3)
@@ -87,8 +96,14 @@ def _generate(board: dict[str, Any], prompt: str, seed: int, references: list[Pa
     for attempt in range(attempts):
         try:
             return cloudflare.generate_image(
-                settings["model"], prompt, size=settings["size"], seed=seed + attempt * SEED_STEP,
-                references=references, stage=stage, shot=shot, cache_key=key,
+                settings["model"],
+                prompt,
+                size=settings["size"],
+                seed=seed + attempt * SEED_STEP,
+                references=references,
+                stage=stage,
+                shot=shot,
+                cache_key=key,
             )
         except (QuotaExhausted, MissingKey):
             raise
@@ -99,8 +114,9 @@ def _generate(board: dict[str, Any], prompt: str, seed: int, references: list[Pa
     raise last
 
 
-def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
-        force: set[str] | None = None) -> dict[str, list[str]]:
+def run(
+    board: dict[str, Any], manifest: cache.Manifest | None = None, force: set[str] | None = None
+) -> dict[str, list[str]]:
     """Generate the sheets and keyframes that changed. Returns what happened to each."""
     manifest = manifest or cache.Manifest()
     force = force or set()
@@ -133,8 +149,15 @@ def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
 
     # 1. Reference sheets. Their content feeds every keyframe's key, so they come first.
     for character in board["characters"]:
-        produce(f"ref:{character['id']}", sheet_path(character["id"]), sheet_key(board, character),
-                sheet_prompt(board, character), character["seed"], [], "refs")
+        produce(
+            f"ref:{character['id']}",
+            sheet_path(character["id"]),
+            sheet_key(board, character),
+            sheet_prompt(board, character),
+            character["seed"],
+            [],
+            "refs",
+        )
 
     # 2. Keyframes, each conditioned on the sheets of the characters it shows.
     for shot in board["shots"]:
@@ -143,8 +166,15 @@ def run(board: dict[str, Any], manifest: cache.Manifest | None = None,
             failed.append(shot["id"])
             print(f"  {shot['id']}: skipped, its reference sheet does not exist yet")
             continue
-        produce(shot["id"], keyframe_path(shot["id"]), shot_key(board, shot), shot_prompt(board, shot),
-                shot["keyframe"]["seed"], references, STAGE)
+        produce(
+            shot["id"],
+            keyframe_path(shot["id"]),
+            shot_key(board, shot),
+            shot_prompt(board, shot),
+            shot["keyframe"]["seed"],
+            references,
+            STAGE,
+        )
 
     note = None
     if stale_used:

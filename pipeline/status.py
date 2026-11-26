@@ -6,6 +6,7 @@
 2. How much of each provider's free allowance has this project used since
    that provider's last reset?
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -15,7 +16,7 @@ from . import keyframes, music, narration, shots, validate
 from .common import cache, runlog
 from .providers import gemini
 
-GEMINI_RESET_UTC_HOUR = 8   # midnight Pacific, which is 11:00 East Africa Time
+GEMINI_RESET_UTC_HOUR = 8  # midnight Pacific, which is 11:00 East Africa Time
 MARK = {"fresh": "ok", "stale": "STALE", "missing": "-"}
 
 
@@ -102,8 +103,9 @@ def main() -> int:
     for row in shot_rows(board, manifest):
         cells = [MARK.get(row[name], row[name]) for name in ("narration", "keyframe", "clip")]
         print(f"{row['shot']:6s}{cells[0]:12s}{cells[1]:12s}{cells[2]:12s}")
-        would_run += [f"{name}:{row['shot']}" for name in ("narration", "keyframe", "clip")
-                      if row[name] in ("stale", "missing")]
+        would_run += [
+            f"{name}:{row['shot']}" for name in ("narration", "keyframe", "clip") if row[name] in ("stale", "missing")
+        ]
 
     print()
     for character in board["characters"]:
@@ -112,7 +114,9 @@ def main() -> int:
         if state != "fresh":
             would_run.append(f"ref:{character['id']}")
     for index, seed in enumerate(board["music"]["seeds"]):
-        state = manifest.status(music.candidate_path(seed), music.candidate_key(board, seed, music.candidate_caption(board, index)))
+        state = manifest.status(
+            music.candidate_path(seed), music.candidate_key(board, seed, music.candidate_caption(board, index))
+        )
         chosen = "  <- chosen" if board["music"]["chosen"] == index else ""
         print(f"score candidate {index} (seed {seed}): {MARK[state]}{chosen}")
         if state != "fresh":
@@ -131,8 +135,10 @@ def main() -> int:
     for model in sorted(set(calls) | set(gemini.LIMITS)):
         limit = gemini.LIMITS.get(model, {}).get("rpd")
         print(f"    {model:28s} {calls.get(model, 0)}" + (f" of {limit} a day" if limit else ""))
-    print(f"  Cloudflare (resets 03:00 EAT): {used['cloudflare_images_today']} images, "
-          f"about {used['cloudflare_neurons_today_estimated']:.0f} of 10,000 neurons")
+    print(
+        f"  Cloudflare (resets 03:00 EAT): {used['cloudflare_images_today']} images, "
+        f"about {used['cloudflare_neurons_today_estimated']:.0f} of 10,000 neurons"
+    )
     print(f"  Kaggle (weekly): {used['kaggle_gpu_session_minutes_this_week']:.0f} GPU session minutes")
     return 0
 

@@ -7,6 +7,7 @@ Providers fail in two ways that need opposite handling:
 - QuotaExhausted: the daily allowance is gone. Trying again only wastes time,
   so the stage stops cleanly and reports what is left to do.
 """
+
 from __future__ import annotations
 
 import random
