@@ -1,0 +1,113 @@
+{
+  "fps": 24,
+  "shots": [
+    {
+      "id": "s01",
+      "start_s": 0.0,
+      "duration_s": 6.0,
+      "frames": 144,
+      "planned_s": 6,
+      "narration_s": 4.75,
+      "narration_start_s": 0.35,
+      "stretched": false
+    },
+    {
+      "id": "s02",
+      "start_s": 6.0,
+      "duration_s": 7.0,
+      "frames": 168,
+      "planned_s": 7,
+      "narration_s": 6.06,
+      "narration_start_s": 6.35,
+      "stretched": false
+    },
+    {
+      "id": "s03",
+      "start_s": 13.0,
+      "duration_s": 8.0,
+      "frames": 192,
+      "planned_s": 8,
+      "narration_s": 6.49,
+      "narration_start_s": 13.35,
+      "stretched": false
+    },
+    {
+      "id": "s04",
+      "start_s": 21.0,
+      "duration_s": 7.0,
+      "frames": 168,
+      "planned_s": 7,
+      "narration_s": 5.28,
+      "narration_start_s": 21.35,
+      "stretched": false
+    },
+    {
+      "id": "s05",
+      "start_s": 28.0,
+      "duration_s": 8.0,
+      "frames": 192,
+      "planned_s": 8,
+      "narration_s": 6.52,
+      "narration_start_s": 28.35,
+      "stretched": false
+    },
+    {
+      "id": "s06",
+      "start_s": 36.0,
+      "duration_s": 8.7083,
+      "frames": 209,
+      "planned_s": 8,
+      "narration_s": 7.87,
+      "narration_start_s": 36.35,
+      "stretched": true
+    },
+    {
+      "id": "s07",
+      "start_s": 44.7083,
+      "duration_s": 7.0,
+      "frames": 168,
+      "planned_s": 7,
+      "narration_s": 5.82,
+      "narration_start_s": 45.0583,
+      "stretched": false
+    },
+    {
+      "id": "s08",
+      "start_s": 51.7083,
+      "duration_s": 8.0,
+      "frames": 192,
+      "planned_s": 8,
+      "narration_s": 7.13,
+      "narration_start_s": 52.0583,
+      "stretched": false
+    },
+    {
+      "id": "s09",
+      "start_s": 59.7083,
+      "duration_s": 8.75,
+      "frames": 210,
+      "planned_s": 8,
+      "narration_s": 7.93,
+      "narration_start_s": 60.0583,
+      "stretched": true
+    },
+    {
+      "id": "s10",
+      "start_s": 68.4583,
+      "duration_s": 8.0,
+      "frames": 192,
+      "planned_s": 8,
+      "narration_s": 6.75,
+      "narration_start_s": 68.8083,
+      "stretched": false
+    }
+  ],
+  "end_card": {
+    "start_s": 76.4583,
+    "duration_s": 4.0,
+    "frames": 96
+  },
+  "total_frames": 1931,
+  "total_s": 80.4583,
+  "missing_narration": []
+}

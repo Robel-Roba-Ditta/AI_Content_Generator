@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "film": {
+    "title": "Borrowed Light",
+    "logline": "A boy who never owned a computer learns how they work at his neighbours' houses, passes two gates most classmates never pass, and grows into an engineer who builds AI and keeps the door open for the next child.",
+    "language": "en",
+    "audience": "Ethiopian high-school and first-year university students, young self-taught developers lacking resources, and family, watching primarily on phone feeds (9:16 with sound on).",
+    "intent": "Leave the viewer feeling that not owning a computer does not decide who they can become, encouraged, and convinced that success should be shared.",
+    "target_duration_s": 79
+  },
+  "style": {
+    "style_block": "Hand-painted 2D animation style, soft brush texture, warm film grain, golden and amber light against deep teal shadows, earthy palette of ochre, terracotta and teal, cinematic composition, subject centred with safe margins",
+    "negative": "no text, no letters, no numbers, no logos, no readable screens, no watermark, no extra fingers, no photorealism"
+  },
+  "characters": [
+    {
+      "id": "protagonist",
+      "description": "an Ethiopian male with a round-oval face, brown skin, short black curly hair, large dark expressive eyes, gentle scar-free features, wearing a signature mustard-yellow jacket (oversized hand-me-down on the child, fitted on the adult)",
+      "sheet_prompt": "character reference sheet showing the same Ethiopian male character at three ages side by side on a plain neutral cream background: age 9 child in an oversized mustard-yellow jacket, age 17 teenage student in a mustard-yellow jacket, age 23 young engineer in a fitted mustard-yellow jacket, even soft light, clean full-body silhouettes",
+      "seed": 11
+    }
+  ],
+  "narration": {
+    "model": "gemini-3.8-flash-tts",
+    "fallback_model": "gemini-3.8-flash-lite-tts",
+    "voice": "Charon",
+    "style_instruction": "warm, calm, reflective male voice, slow unhurried pace, gentle pause after each sentence",
+    "lead_in_s": 0.35,
+    "tail_s": 0.45
+  },
+  "keyframes": {
+    "model": "@cf/black-forest-labs/flux-2-klein-4b",
+    "size": 1024,
+    "max_attempts": 3
+  },
+  "video": {
+    "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+    "width": 704,
+    "height": 704,
+    "num_frames": 49,
+    "steps": 20,
+    "guidance": 5.0,
+    "precision": "fp16",
+    "batch_size": 3,
+    "time_budget_min": 90
+  },
+  "music": {
+    "model": "acestep-v15-turbo",
+    "caption": "instrumental, soft plucked krar and felt piano, Ethiopian pentatonic feel, gentle strings swelling to a hopeful ending, warm, intimate",
+    "bpm": 72,
+    "keyscale": "D Minor",
+    "duration_s": 80,
+    "instrumental": true,
+    "seeds": [
+      7,
+      21,
+      42
+    ],
+    "candidate_captions": [
+      "instrumental, soft plucked krar and felt piano, Ethiopian pentatonic feel, gentle strings swelling to a hopeful ending, 72 BPM, warm, intimate",
+      "instrumental, ambient electronic pads with a light pulse and pentatonic melody, slowly building, hopeful and modern, 72 BPM",
+      "instrumental, cinematic strings and light hand percussion, reflective opening that builds to an uplifting resolution, 72 BPM"
+    ],
+    "chosen": null,
+    "cues": [
+      { "shot": "s01", "note": "Opening melody, solo plucked instrument, very sparse." },
+      { "shot": "s02", "note": "Same melody, soft pad enters." },
+      { "shot": "s03", "note": "Gentle rhythmic plucking begins." },
+      { "shot": "s04", "note": "Melody softens, held pad, emotional low point." },
+      { "shot": "s05", "note": "Low pulse begins, tension rising." },
+      { "shot": "s06", "note": "Tension peaks, then a lift as he passes through." },
+      { "shot": "s07", "note": "Warm driving rhythm enters." },
+      { "shot": "s08", "note": "Driving, confident, full arrangement." },
+      { "shot": "s09", "note": "Full warm arrangement, hopeful peak." },
+      { "shot": "s10", "note": "Return to the opening melody, resolves and fades." }
+    ]
+  },
+  "mix": {
+    "voice_lufs": -16,
+    "music_lufs": -20,
+    "target_lufs": -14,
+    "true_peak_db": -1.0,
+    "duck": {
+      "threshold": 0.02,
+      "ratio": 6,
+      "attack_ms": 200,
+      "release_ms": 1200
+    }
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "reason": "Establishes place and the world of limited access.",
+      "beat": "The neighbourhood at dawn and the walk toward borrowed access.",
+      "shot_size": "extreme_wide",
+      "duration_s": 6,
+      "narration": {
+        "text": "Where I grew up, a computer was a place you visited.",
+        "subtitle_en": "Where I grew up, a computer was a place you visited."
+      },
+      "keyframe": {
+        "prompt": "Wide dawn view of an Ethiopian hillside neighbourhood, corrugated tin roofs, eucalyptus trees, drifting cooking smoke, a small child in an oversized mustard-yellow jacket walking away along a dirt lane, seen from behind",
+        "characters": ["protagonist"],
+        "seed": 101
+      },
+      "motion": {
+        "mode": "kenburns",
+        "prompt": "Slow push-in, mist drifting across the roofs, the child walks steadily away from camera",
+        "seed": 201,
+        "priority": 6,
+        "zoom_from": 1.0,
+        "zoom_to": 1.1,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.55 }
+    },
+    {
+      "id": "s02",
+      "reason": "Introduces the borrowed-light motif and the character's curiosity.",
+      "beat": "First glimpse of the borrowed screen glow.",
+      "shot_size": "medium",
+      "duration_s": 7,
+      "narration": {
+        "text": "My neighbours had one. I didn't. So I knocked on their door.",
+        "subtitle_en": "My neighbours had one. I didn't. So I knocked on their door."
+      },
+      "keyframe": {
+        "prompt": "A small boy in an oversized mustard-yellow jacket standing at an open wooden doorway at warm dusk, seen from three-quarter back looking into a room lit by cool blue-white computer screen glow, a dark faceless adult silhouette in dark plain clothes inside gesturing him forward",
+        "characters": ["protagonist"],
+        "seed": 112
+      },
+      "motion": {
+        "mode": "wan",
+        "prompt": "Screen glow flickers softly, the child steps forward into the room",
+        "seed": 202,
+        "priority": 1,
+        "zoom_from": 1.0,
+        "zoom_to": 1.08,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.45 }
+    },
+    {
+      "id": "s03",
+      "reason": "Origin of the passion: learning by taking apart and repairing.",
+      "beat": "Opening the machine and understanding how it works.",
+      "shot_size": "medium_close",
+      "duration_s": 8,
+      "narration": {
+        "text": "I learned how it worked by opening it up, and fixing it when it broke.",
+        "subtitle_en": "I learned how it worked by opening it up, and fixing it when it broke."
+      },
+      "keyframe": {
+        "prompt": "Over-the-shoulder view from behind the child in an oversized mustard-yellow jacket kneeling beside an open beige desktop computer tower with its side panel removed, soft circuit-board glow from inside the open case on his face in profile, a dark faceless adult silhouette in dark clothes watching behind him, hands out of focus",
+        "characters": ["protagonist"],
+        "seed": 113
+      },
+      "motion": {
+        "mode": "wan",
+        "prompt": "Slow orbit around the child, glow pulses gently as if the machine is waking up",
+        "seed": 203,
+        "priority": 3,
+        "zoom_from": 1.0,
+        "zoom_to": 1.1,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.45 }
+    },
+    {
+      "id": "s04",
+      "reason": "Emotional core: wanting without owning.",
+      "beat": "Nighttime longing across the lane beside an empty desk.",
+      "shot_size": "medium",
+      "duration_s": 7,
+      "narration": {
+        "text": "I never owned a computer. But I already knew who I wanted to be.",
+        "subtitle_en": "I never owned a computer. But I already knew who I wanted to be."
+      },
+      "keyframe": {
+        "prompt": "Night interior of a modest room, a small boy in an oversized mustard-yellow jacket seen purely from behind looking out an open window toward one warm glowing window across a dark lane, beside him an empty wooden table, starry deep-teal night sky above",
+        "characters": ["protagonist"],
+        "seed": 114
+      },
+      "motion": {
+        "mode": "kenburns",
+        "prompt": "Slow pull-back from the child, stars twinkle, the far window glows",
+        "seed": 204,
+        "priority": 7,
+        "zoom_from": 1.12,
+        "zoom_to": 1.0,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.45 }
+    },
+    {
+      "id": "s05",
+      "reason": "Visualises the 3% statistic without any text on screen.",
+      "beat": "First gate: reaching university.",
+      "shot_size": "wide",
+      "duration_s": 8,
+      "narration": {
+        "text": "Only three in every hundred of us reached university. I was one of them.",
+        "subtitle_en": "Only three in every hundred of us reached university. I was one of them."
+      },
+      "keyframe": {
+        "prompt": "Inside a vast dark shadowed exam hall with rows of dark unlit wooden desks in deep shadow, only three isolated desks glowing warm amber while ninety-seven sit unlit in darkness, one lone teenage student in a mustard-yellow jacket seen from behind walking down the centre aisle toward a glowing desk",
+        "characters": ["protagonist"],
+        "seed": 115
+      },
+      "motion": {
+        "mode": "kenburns",
+        "prompt": "Slow dolly forward down the centre aisle, the three amber desks brighten gently",
+        "seed": 205,
+        "priority": 8,
+        "zoom_from": 1.0,
+        "zoom_to": 1.12,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.5 }
+    },
+    {
+      "id": "s06",
+      "reason": "The second competition, shown as a narrow door.",
+      "beat": "Second gate: competing for software engineering.",
+      "shot_size": "wide",
+      "duration_s": 8,
+      "narration": {
+        "text": "Then another gate. Ninety-two percent wanted software. Only eighteen percent got in.",
+        "subtitle_en": "Then another gate. Ninety-two percent wanted software. Only eighteen percent got in."
+      },
+      "keyframe": {
+        "prompt": "A wide tall stone university archway at golden hour, a dense crowd of dark faceless student silhouettes in dark clothes funnelling toward a single very narrow bright doorway, only one young man wearing a mustard-yellow jacket seen from behind among the dark crowd passing toward the bright light",
+        "characters": ["protagonist"],
+        "seed": 116
+      },
+      "motion": {
+        "mode": "wan",
+        "prompt": "Slow tracking along the crowd, bright flare at the doorway as the young man slips through",
+        "seed": 206,
+        "priority": 4,
+        "zoom_from": 1.0,
+        "zoom_to": 1.1,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.45 }
+    },
+    {
+      "id": "s07",
+      "reason": "Contrast with shot 02: now the screen light is his own.",
+      "beat": "Through the gate, working through the night on his own machine.",
+      "shot_size": "medium",
+      "duration_s": 7,
+      "narration": {
+        "text": "So I competed again. And this time, I walked through.",
+        "subtitle_en": "So I competed again. And this time, I walked through."
+      },
+      "keyframe": {
+        "prompt": "A young man in a fitted mustard-yellow jacket at his own laptop in a small dorm room, abstract glowing light patterns reflected on his three-quarter profile face, a cup of tea, first light at the window",
+        "characters": ["protagonist"],
+        "seed": 107
+      },
+      "motion": {
+        "mode": "wan",
+        "prompt": "Time-lapse feel: darkness slowly turns to dawn through the window while the screen glow stays steady",
+        "seed": 207,
+        "priority": 2,
+        "zoom_from": 1.0,
+        "zoom_to": 1.08,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.42 }
+    },
+    {
+      "id": "s08",
+      "reason": "Proof of skill and persistence (500+ problems, ICPC national 2nd place).",
+      "beat": "Competitive programming milestone.",
+      "shot_size": "wide",
+      "duration_s": 8,
+      "narration": {
+        "text": "Over five hundred problems solved. Second place in the national collegiate programming contest.",
+        "subtitle_en": "Over five hundred problems solved. Second place in the national collegiate programming contest."
+      },
+      "keyframe": {
+        "prompt": "A large programming-contest hall, rows of faceless student silhouettes at computers, a young man in a fitted mustard-yellow jacket at the centre seen from three-quarter angle, in the foreground a silver trophy glowing in warm light, blurred cheering teammates behind",
+        "characters": ["protagonist"],
+        "seed": 108
+      },
+      "motion": {
+        "mode": "kenburns",
+        "prompt": "Slow push-in toward the silver trophy, background cheers blur and light sparkles",
+        "seed": 208,
+        "priority": 9,
+        "zoom_from": 1.0,
+        "zoom_to": 1.12,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.5 }
+    },
+    {
+      "id": "s09",
+      "reason": "Shows the destination: AI, machine learning, backend and data work.",
+      "beat": "Building AI and large-scale data systems.",
+      "shot_size": "wide",
+      "duration_s": 8,
+      "narration": {
+        "text": "Today I build AI at iCog Labs, and data systems across fintech and telecom.",
+        "subtitle_en": "Today I build AI at iCog Labs, and data systems across fintech and telecom."
+      },
+      "keyframe": {
+        "prompt": "A young engineer in a fitted mustard-yellow jacket seen in three-quarter profile standing in a modern workspace before a huge glowing three-dimensional neural network of golden nodes and lines floating in the air, faceless colleague silhouettes behind",
+        "characters": ["protagonist"],
+        "seed": 109
+      },
+      "motion": {
+        "mode": "kenburns",
+        "prompt": "Slow orbit around him, nodes pulse and light travels along the connections",
+        "seed": 209,
+        "priority": 10,
+        "zoom_from": 1.0,
+        "zoom_to": 1.1,
+        "pan": "right"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.45 }
+    },
+    {
+      "id": "s10",
+      "reason": "Full circle: borrowed light becomes shared light. Leaves the audience with an invitation.",
+      "beat": "Keeping the door open for the next child.",
+      "shot_size": "wide",
+      "duration_s": 8,
+      "narration": {
+        "text": "The boy who borrowed screens now builds them. And my door is always open.",
+        "subtitle_en": "The boy who borrowed screens now builds them. And my door is always open."
+      },
+      "keyframe": {
+        "prompt": "Dusk in the same Ethiopian hillside lane as shot 01. Seen from three-quarter angle, a young engineer in a fitted mustard-yellow jacket sits on a doorstep holding an unbranded plain dark-grey laptop with a blank smooth back lid, warm screen glow lighting the face of a small child in a plain blue sweater peeking through an open wooden gate in wonder, warm lit windows along the lane",
+        "characters": ["protagonist"],
+        "seed": 120
+      },
+      "motion": {
+        "mode": "wan",
+        "prompt": "Slow pull-back, the warm glow spreads across the lane as windows light up one by one",
+        "seed": 210,
+        "priority": 5,
+        "zoom_from": 1.1,
+        "zoom_to": 1.0,
+        "pan": "none"
+      },
+      "framing": { "focus_x": 0.5, "focus_y": 0.5 }
+    }
+  ],
+  "end_card": {
+    "lines": [
+      "Made with AI",
+      "Story: Robel | Narration: Gemini TTS | Music: ACE-Step 1.5",
+      "Images: FLUX | Video: Wan 2.2"
+    ],
+    "duration_s": 4
+  }
+}

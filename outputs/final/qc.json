@@ -1,0 +1,166 @@
+{
+  "passed": false,
+  "failures": [
+    "score_is_generated_music",
+    "score_was_chosen"
+  ],
+  "films": {
+    "9x16": {
+      "file": "outputs/final/heritage_9x16.mp4",
+      "checks": {
+        "duration_s": {
+          "value": 80.46,
+          "pass": true,
+          "limit": "60 to 90"
+        },
+        "frame_size": {
+          "value": "1080x1920",
+          "pass": true,
+          "limit": "1080x1920"
+        },
+        "frame_rate": {
+          "value": "24/1",
+          "pass": true,
+          "limit": "24/1"
+        },
+        "video_codec": {
+          "value": "h264",
+          "pass": true,
+          "limit": "h264"
+        },
+        "audio_codec": {
+          "value": "aac",
+          "pass": true,
+          "limit": "aac"
+        },
+        "integrated_lufs": {
+          "value": -14.6,
+          "pass": true,
+          "limit": "-14 within 1.0"
+        },
+        "true_peak_db": {
+          "value": -2.0,
+          "pass": true,
+          "limit": "at most -1.0"
+        }
+      },
+      "bytes": 32798923
+    },
+    "16x9": {
+      "file": "outputs/final/heritage_16x9.mp4",
+      "checks": {
+        "duration_s": {
+          "value": 80.46,
+          "pass": true,
+          "limit": "60 to 90"
+        },
+        "frame_size": {
+          "value": "1920x1080",
+          "pass": true,
+          "limit": "1920x1080"
+        },
+        "frame_rate": {
+          "value": "24/1",
+          "pass": true,
+          "limit": "24/1"
+        },
+        "video_codec": {
+          "value": "h264",
+          "pass": true,
+          "limit": "h264"
+        },
+        "audio_codec": {
+          "value": "aac",
+          "pass": true,
+          "limit": "aac"
+        },
+        "integrated_lufs": {
+          "value": -14.6,
+          "pass": true,
+          "limit": "-14 within 1.0"
+        },
+        "true_peak_db": {
+          "value": -2.0,
+          "pass": true,
+          "limit": "at most -1.0"
+        }
+      },
+      "bytes": 31795891
+    }
+  },
+  "content": {
+    "shots": {
+      "value": 10,
+      "pass": true,
+      "limit": "8 to 12"
+    },
+    "every_shot_has_a_picture": {
+      "value": [],
+      "pass": true
+    },
+    "every_line_has_narration": {
+      "value": [],
+      "pass": true
+    },
+    "subtitle_cues": {
+      "value": 12,
+      "pass": true,
+      "limit": "at least 10 (one per spoken line)"
+    },
+    "score_is_generated_music": {
+      "value": "placeholder",
+      "pass": false
+    },
+    "score_was_chosen": {
+      "value": null,
+      "pass": false
+    },
+    "end_card_s": {
+      "value": 4.0,
+      "pass": true
+    }
+  },
+  "shots_with_generated_video": [],
+  "shots_with_pan_and_zoom": [
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08",
+    "s09",
+    "s10"
+  ],
+  "audio": {
+    "music_source": "placeholder",
+    "voice_lines": 10,
+    "voice_gain_db": {
+      "s01": 5.68,
+      "s02": 4.26,
+      "s03": 3.17,
+      "s04": 3.78,
+      "s05": 7.19,
+      "s06": 4.38,
+      "s07": 5.58,
+      "s08": 5.47,
+      "s09": 3.03,
+      "s10": 1.78
+    },
+    "music_gain_db": 3.69,
+    "premix_lufs": -16.49,
+    "premix_true_peak_db": 0.02,
+    "loudnorm_mode": "dynamic",
+    "loudnorm_output_lufs": -14.6,
+    "loudnorm_output_true_peak_db": -2.0,
+    "duck": {
+      "threshold": 0.02,
+      "ratio": 6,
+      "attack_ms": 200,
+      "release_ms": 1200
+    },
+    "reused": true
+  },
+  "timeline_total_s": 80.4583
+}

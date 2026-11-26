@@ -1,0 +1,31 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans,56,&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,90,90,400,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:05.35,Default,,0,0,0,,Where I grew up, a computer\Nwas a place you visited.
+Dialogue: 0,0:00:06.35,0:00:12.12,Default,,0,0,0,,My neighbours had one. I\Ndidn't. So I knocked on their
+Dialogue: 0,0:00:12.12,0:00:12.66,Default,,0,0,0,,door.
+Dialogue: 0,0:00:13.35,0:00:18.70,Default,,0,0,0,,I learned how it worked by\Nopening it up, and fixing it
+Dialogue: 0,0:00:18.70,0:00:20.09,Default,,0,0,0,,when it broke.
+Dialogue: 0,0:00:21.35,0:00:26.61,Default,,0,0,0,,I never owned a computer. But\NI already knew who I wanted to
+Dialogue: 0,0:00:26.61,0:00:26.88,Default,,0,0,0,,be.
+Dialogue: 0,0:00:28.35,0:00:33.96,Default,,0,0,0,,Only three in every hundred of\Nus reached university. I was
+Dialogue: 0,0:00:33.96,0:00:35.12,Default,,0,0,0,,one of them.
+Dialogue: 0,0:00:36.35,0:00:42.09,Default,,0,0,0,,Then another gate. Ninety-two\Npercent wanted software. Only
+Dialogue: 0,0:00:42.09,0:00:44.47,Default,,0,0,0,,eighteen percent got in.
+Dialogue: 0,0:00:45.06,0:00:51.13,Default,,0,0,0,,So I competed again. And\Nthis time, I walked through.
+Dialogue: 0,0:00:52.06,0:00:56.31,Default,,0,0,0,,Over five hundred problems\Nsolved. Second place in the
+Dialogue: 0,0:00:56.31,0:00:59.44,Default,,0,0,0,,national collegiate\Nprogramming contest.
+Dialogue: 0,0:01:00.06,0:01:06.00,Default,,0,0,0,,Today I build AI at iCog\NLabs, and data systems across
+Dialogue: 0,0:01:06.00,0:01:08.24,Default,,0,0,0,,fintech and telecom.
+Dialogue: 0,0:01:08.81,0:01:14.33,Default,,0,0,0,,The boy who borrowed screens\Nnow builds them. And my door
+Dialogue: 0,0:01:14.33,0:01:15.81,Default,,0,0,0,,is always open.

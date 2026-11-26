@@ -1,0 +1,57 @@
+1
+00:00:00,350 --> 00:00:05,350
+Where I grew up, a computer
+was a place you visited.
+
+2
+00:00:06,350 --> 00:00:12,660
+My neighbours had one. I didn't.
+So I knocked on their door.
+
+3
+00:00:13,350 --> 00:00:20,090
+I learned how it worked by opening
+it up, and fixing it when it broke.
+
+4
+00:00:21,350 --> 00:00:26,880
+I never owned a computer. But I
+already knew who I wanted to be.
+
+5
+00:00:28,350 --> 00:00:35,120
+Only three in every hundred of us
+reached university. I was one of them.
+
+6
+00:00:36,350 --> 00:00:43,777
+Then another gate. Ninety-two percent
+wanted software. Only eighteen percent
+
+7
+00:00:43,777 --> 00:00:44,470
+got in.
+
+8
+00:00:45,058 --> 00:00:51,128
+So I competed again. And
+this time, I walked through.
+
+9
+00:00:52,058 --> 00:00:57,851
+Over five hundred problems solved.
+Second place in the national collegiate
+
+10
+00:00:57,851 --> 00:00:59,438
+programming contest.
+
+11
+00:01:00,058 --> 00:01:08,238
+Today I build AI at iCog Labs, and data
+systems across fintech and telecom.
+
+12
+00:01:08,808 --> 00:01:15,808
+The boy who borrowed screens now builds
+them. And my door is always open.

@@ -1,0 +1,170 @@
+{
+  "outputs/keyframes/s01.png": {
+    "bytes": 1988449,
+    "created": "2026-11-26T19:14:11+00:00",
+    "key": "06029f6de55780e85b9c063ddacc4c5399f0abe64ce3a59f7addb851a75df573",
+    "sha256": "7060af8c4e4e3aad92b49f2d48ba9597e0a835ca38ac64c86cc4ba49596498ee",
+    "shot": "s01",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s02.png": {
+    "bytes": 1781249,
+    "created": "2026-11-26T19:21:26+00:00",
+    "key": "9751f1f53cab1bd538e4f1cb89143e8dce3716c8fe47abc17eefd40a12e755ed",
+    "sha256": "73066fad6f7dfda96bc64b2555f78ffdf33963efcbd61368fb780f83b51200c8",
+    "shot": "s02",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s03.png": {
+    "bytes": 1701197,
+    "created": "2026-11-26T19:22:06+00:00",
+    "key": "a4e30aa5508e9cb3b5f4186095cb4299bf7a5e68b038f674d72ad9c03ca92f90",
+    "sha256": "4993274bef4459b1c1df89257608069e1ca2404264183f2b5ad193e39b5bec9b",
+    "shot": "s03",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s04.png": {
+    "bytes": 1682797,
+    "created": "2026-11-26T19:22:13+00:00",
+    "key": "ea3925c62a6393de3b12120efeae1b5844c1a3e406b1ce7470ed672e4634559e",
+    "sha256": "25338e1cbb87af842b54c857322de57b85fed780b346956182f95057c440aa59",
+    "shot": "s04",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s05.png": {
+    "bytes": 1674911,
+    "created": "2026-11-26T19:22:27+00:00",
+    "key": "0307bf933a059f5566aed10b70815b07f488fd51d07d1f5bd0fd8e53b3d9be9c",
+    "sha256": "e2032b7aae8a88b7506ca6d8024407eb6cf020871f453ffca30ee6ed7ce84188",
+    "shot": "s05",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s06.png": {
+    "bytes": 1733289,
+    "created": "2026-11-26T19:22:35+00:00",
+    "key": "2e0f1727807f62a6db223ee3390f3e36af0d00003b49401887bbe0afcb9faa47",
+    "sha256": "d52c344c589888d8b4d97ed19b02967e137903cf13d6290338fc62566b7de043",
+    "shot": "s06",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s07.png": {
+    "bytes": 1914755,
+    "created": "2026-11-26T19:15:34+00:00",
+    "key": "886b43a5fff2ed2e67018125291fdc81d5c05341090e08c0826f763e8f5cac52",
+    "sha256": "92a457005c10583955f6d704514affc9db42d28ff04220bc6770a0940039138f",
+    "shot": "s07",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s08.png": {
+    "bytes": 1600824,
+    "created": "2026-11-26T19:15:42+00:00",
+    "key": "4e3ab01456ad79ab7c572817818c4a69544f5e2f17ee92d304059641312e1afc",
+    "sha256": "f7ca8b9f83379023ce2f393b3ed0126cf4355c5620f75930236b8ed78df48182",
+    "shot": "s08",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s09.png": {
+    "bytes": 1951510,
+    "created": "2026-11-26T19:15:50+00:00",
+    "key": "0c86590546400c2cbf79e57432e397e558b255db44546202cce4ab9ebe9f1d76",
+    "sha256": "af00c447e2134d10d771fa477f39e3739e4305dd0a5761921dd9587f209cb761",
+    "shot": "s09",
+    "stage": "keyframes"
+  },
+  "outputs/keyframes/s10.png": {
+    "bytes": 1804152,
+    "created": "2026-11-26T19:22:44+00:00",
+    "key": "cf3184e6281921c2e08c179d56d9ec0712a6623b771c3a7bd28c0d2cc00ef8dc",
+    "sha256": "7be9ab28e5e0023753cd9a51a67651f1c840e5db2c877482071df74b3c61312a",
+    "shot": "s10",
+    "stage": "keyframes"
+  },
+  "outputs/narration/s01.wav": {
+    "bytes": 235708,
+    "created": "2026-11-26T19:01:12+00:00",
+    "key": "beb096c7a0a8ed2e276a84cd8ccb09ed45c11bfed9cdd1e78db6e8615c8cb6ac",
+    "sha256": "f0effea78923c406ffc90613e72b5d0bf9285212cf224c6c21536018c05994da",
+    "shot": "s01",
+    "stage": "narration"
+  },
+  "outputs/narration/s02.wav": {
+    "bytes": 298588,
+    "created": "2026-11-26T19:01:35+00:00",
+    "key": "0969b503854d482730b77aebba5b76a749229c3a642c589ed4e7341f321a52ec",
+    "sha256": "7e29e34436c60ea365010fee651afe2396042215a9af6e337f1792c750b814f1",
+    "shot": "s02",
+    "stage": "narration"
+  },
+  "outputs/narration/s03.wav": {
+    "bytes": 319228,
+    "created": "2026-11-26T19:01:53+00:00",
+    "key": "8636620d0a2e1d1f602a728dc93f1cad8429e96a80db0b9f377049501680173c",
+    "sha256": "91989683b2600aa399174a40716700d167b389ae0ab8a9a95ffb2655abcced67",
+    "shot": "s03",
+    "stage": "narration"
+  },
+  "outputs/narration/s04.wav": {
+    "bytes": 261148,
+    "created": "2026-11-26T19:02:14+00:00",
+    "key": "e3f63a44e0b17dfa3804f78b3a75cd2f298dcbb7ea09cdc4fa8baa6f3e8968d3",
+    "sha256": "c1d54e09264eb9f7a871b08cacaf82814ee5768a158219e162c21a4a3c94d2f4",
+    "shot": "s04",
+    "stage": "narration"
+  },
+  "outputs/narration/s05.wav": {
+    "bytes": 320668,
+    "created": "2026-11-26T19:02:38+00:00",
+    "key": "2bdb50f7fdb4835cd1f49dd7e45b6eeea1f825cab4cb71c3e07b21d97c914947",
+    "sha256": "1151dd558ade10dfbc5430abe49cebc27a706b40c180849210ab5c7175aa2ce0",
+    "shot": "s05",
+    "stage": "narration"
+  },
+  "outputs/narration/s06.wav": {
+    "bytes": 385468,
+    "created": "2026-11-26T19:03:45+00:00",
+    "key": "f9b1c32b14ec0a46a3923b11b319d27e24b9e47984224bcecc00a762f052eb84",
+    "sha256": "2a045651f7bcb1a6b34f24ee224540d260442573ac3a8dbcc7bf59caf9e6c3c6",
+    "shot": "s06",
+    "stage": "narration"
+  },
+  "outputs/narration/s07.wav": {
+    "bytes": 287068,
+    "created": "2026-11-26T19:04:54+00:00",
+    "key": "584f87a7db69efb0819b1c5d567960e0f15cd45ad5b5b087f109a7f35d4e3a19",
+    "sha256": "ff070d08bcb354548a2b56f76fae9917996f2dfac1a2900c660a6bdeec6a3b90",
+    "shot": "s07",
+    "stage": "narration"
+  },
+  "outputs/narration/s08.wav": {
+    "bytes": 349948,
+    "created": "2026-11-26T19:05:38+00:00",
+    "key": "9309a1e1be87e9594deb6c67cb67c50bbd0581c365068c69d9782c4d68140b39",
+    "sha256": "9b04d96933bacb287da41c08d1ff2cfc00d2951e377ffb93e54297b095c47790",
+    "shot": "s08",
+    "stage": "narration"
+  },
+  "outputs/narration/s09.wav": {
+    "bytes": 388348,
+    "created": "2026-11-26T19:05:45+00:00",
+    "key": "83cd2501d6e66463652af5f3ef057f6f5bb7dd4893ba0d976d8a1ff9d3f47423",
+    "sha256": "dc8527b47fdfc4853657fd9fdadfdaf9b80c5cb7c06a445be63fa3a333896a74",
+    "shot": "s09",
+    "stage": "narration"
+  },
+  "outputs/narration/s10.wav": {
+    "bytes": 331708,
+    "created": "2026-11-26T19:06:09+00:00",
+    "key": "d635738920a0f5fd1995008c063ba7038364319500a7d3c549a6aa4f3783eafb",
+    "sha256": "c86195ace9aebe8b8dd0c525c0423ed2221b4e20439e4a2db8b65cd3c651de27",
+    "shot": "s10",
+    "stage": "narration"
+  },
+  "outputs/refs/protagonist.png": {
+    "bytes": 1369695,
+    "created": "2026-11-26T19:14:03+00:00",
+    "key": "c330a3911fcb47bf509cd75aaf112abc8a8a5f1578120359d42123918c647f39",
+    "sha256": "1a6d724f69612a7367fff72416d252f6e3fedc150706765c14cc03fa0c41d13a",
+    "shot": "ref:protagonist",
+    "stage": "refs"
+  }
+}

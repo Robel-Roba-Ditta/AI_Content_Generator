@@ -1,0 +1,64 @@
+{
+  "outputs": {
+    "9x16": "outputs/final/heritage_9x16.mp4",
+    "16x9": "outputs/final/heritage_16x9.mp4"
+  },
+  "shot_sources": {
+    "s01": "kenburns",
+    "s02": "kenburns",
+    "s03": "kenburns",
+    "s04": "kenburns",
+    "s05": "kenburns",
+    "s06": "kenburns",
+    "s07": "kenburns",
+    "s08": "kenburns",
+    "s09": "kenburns",
+    "s10": "kenburns"
+  },
+  "clips_used": [],
+  "kenburns_used": [
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08",
+    "s09",
+    "s10"
+  ],
+  "missing_pictures": [],
+  "subtitle_cues": 12,
+  "audio": {
+    "music_source": "placeholder",
+    "voice_lines": 10,
+    "voice_gain_db": {
+      "s01": 5.68,
+      "s02": 4.26,
+      "s03": 3.17,
+      "s04": 3.78,
+      "s05": 7.19,
+      "s06": 4.38,
+      "s07": 5.58,
+      "s08": 5.47,
+      "s09": 3.03,
+      "s10": 1.78
+    },
+    "music_gain_db": 3.69,
+    "premix_lufs": -16.49,
+    "premix_true_peak_db": 0.02,
+    "loudnorm_mode": "dynamic",
+    "loudnorm_output_lufs": -14.6,
+    "loudnorm_output_true_peak_db": -2.0,
+    "duck": {
+      "threshold": 0.02,
+      "ratio": 6,
+      "attack_ms": 200,
+      "release_ms": 1200
+    },
+    "reused": true
+  },
+  "segments_reused": 10,
+  "segments_rendered": 12
+}
