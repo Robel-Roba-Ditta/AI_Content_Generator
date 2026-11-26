@@ -146,7 +146,7 @@ Every line also carries `ts` (UTC), `run_id`, `git_commit` and `experiment_id` (
 
 `cost` is stored in the provider's own unit: tokens for Gemini, neurons for Cloudflare (estimated from the published per-tile price), GPU seconds for Kaggle. Prices are applied later by `make costs`, so a corrected price never requires rewriting the log.
 
-The `stage_summary` lines are the written proof of incremental behaviour: after one keyframe prompt changes, the next run shows `keyframes: reused 9, generated 1 (s04)` and exactly one new `model_call` line.
+The `stage_summary` lines are the written proof of incremental behaviour: after one keyframe prompt changes on a 10-shot storyboard, the next run shows `keyframes: reused 10, generated 1 (s04)` and exactly one new `model_call` line.
 
 A call is logged by a context manager that writes in a `finally` block, so a call that raises is still logged, with its error and latency.
 
@@ -215,7 +215,7 @@ All of the edit is code, driven by the storyboard and the timeline ([pipeline/as
 4. **End card.** Drawn from `end_card.lines` with the bundled fonts, held for the storyboard's duration.
 5. **Final pass.** Segments are joined, fades and subtitles are burned in, and the result is encoded as H.264 video with AAC audio, once per format.
 
-FFmpeg 4.4 has several traps in exactly these steps. Each was reproduced on the build machine before the stage was written, and the fix is in the code:
+FFmpeg 4.4+ has several traps in exactly these steps. Each is handled directly in `pipeline/assemble.py`:
 
 | Trap | Fix |
 | --- | --- |
